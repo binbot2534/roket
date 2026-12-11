@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Canlı takip</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--zemin:#0b0f14;--kart:#121922;--cizgi:#1d2733;--yazi:#e8edf3;--soluk:#9aa6b4;--yesil:#3ccf91;--kirmizi:#e5484d;--mavi:#8ab4ff;--turuncu:#f0a040}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--zemin);color:var(--yazi);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;display:flex;flex-direction:column}
+.sayi{font-variant-numeric:tabular-nums}
+.ust{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+.coin{display:flex;align-items:baseline;gap:8px}
+.coin b{font-size:22px;letter-spacing:.01em}
+.coin span{font-size:14px;color:var(--soluk)}
+.canli{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.nokta{width:8px;height:8px;border-radius:50%;background:var(--turuncu)}
+.canli.acik{color:var(--yesil)} .canli.acik .nokta{background:var(--yesil);animation:nabiz 1.4s infinite}
+.canli.kapali{color:var(--turuncu)}
+@keyframes nabiz{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
+main{display:flex;flex-direction:column;gap:12px;padding:8px 16px 16px;flex:1}
+.kz{padding:14px 16px;border-radius:16px;background:var(--kart);border:1px solid var(--cizgi)}
+.kz .etiket{font-size:12px;color:var(--soluk);letter-spacing:.04em}
+.kz .satir{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.kz .buyuk{font-size:44px;font-weight:700;line-height:1.1}
+.kz .yuzde{font-size:18px;font-weight:600}
+.kz .alt{font-size:13px;color:var(--soluk);margin-top:2px}
+.grafik{position:relative;height:250px;border-radius:16px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kutu{padding:10px 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi)}
+.kutu .e{font-size:12px;color:var(--soluk)} .kutu .d{font-size:17px;font-weight:600;margin-top:2px}
+.sat{height:56px;border:0;border-radius:14px;background:var(--kirmizi);color:#fff;font-size:17px;font-weight:700;width:100%;font-family:inherit}
+.sat:active{opacity:.85}
+.not{font-size:11px;line-height:15px;color:#8793a2;text-align:center}
+.perde{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;flex-direction:column;justify-content:flex-end;z-index:5}
+.perde.ac{display:flex}
+.sayfa{display:flex;flex-direction:column;gap:12px;padding:20px 16px 28px;background:#151d27;border-radius:20px 20px 0 0;border-top:1px solid #243042}
+.sayfa h2{margin:0;font-size:20px}
+.sayfa p{margin:0;font-size:14px;line-height:20px;color:#c3ccd7}
+.iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.iki button{height:50px;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit}
+.vaz{border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}
+.evet{border:0;background:var(--kirmizi);color:#fff;font-weight:700}
+.hata{display:none;padding:12px 14px;border-radius:12px;background:#2a1517;border:1px solid #5a2328;color:#ffd7d9;font-size:14px;line-height:20px}
+</style>
+</head>
+<body>
+<div class="ust">
+  <div class="coin"><b id="coin">-</b><span>/ USDT · 1 dk</span></div>
+  <div class="canli kapali" id="baglanti"><span class="nokta" aria-hidden="true"></span><span id="baglantiYazi">BAĞLANIYOR</span></div>
+</div>
+<main>
+  <div class="hata" id="hata"></div>
+  <section class="kz" aria-live="polite">
+    <div class="etiket">ŞU ANKİ KÂR / ZARAR (satış komisyonu dahil)</div>
+    <div class="satir"><span class="buyuk sayi" id="pnl">-</span><span class="yuzde sayi" id="yuzde"></span></div>
+    <div class="alt sayi" id="ozet"></div>
+  </section>
+  <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı 1 dakikalık mum grafiği"></canvas></div>
+  <div class="izgara">
+    <div class="kutu"><div class="e" id="hedefEt">Hedefe kalan</div><div class="d sayi" id="kalan">-</div></div>
+    <div class="kutu"><div class="e">Limit emirler</div><div class="d sayi" id="emir">-</div></div>
+    <div class="kutu"><div class="e">Şu an satsan</div><div class="d sayi" id="elde">-</div></div>
+    <div class="kutu"><div class="e">Pozisyon süresi</div><div class="d sayi" id="sure">-</div></div>
+  </div>
+  <button class="sat" id="satDugme">Hepsini sat · en iyi alış fiyatından</button>
+  <div class="not sayi" id="not"></div>
+</main>
+<div class="perde" id="perde" role="dialog" aria-modal="true" aria-labelledby="onayBaslik">
+  <div class="sayfa">
+    <h2 id="onayBaslik">-</h2>
+    <p class="sayi" id="onayYazi"></p>
+    <div class="iki"><button class="vaz" id="vazgec">Vazgeç</button><button class="evet" id="evet">Evet, sat</button></div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var tg = window.Telegram && window.Telegram.WebApp;
+  try { if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0b0f14'); if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0f14'); } } catch (e) {}
+
+  // ---- botun verdigi pozisyon bilgisi (linkin # kismi; sunucuya gitmez) ----
+  var P = {};
+  (location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) {
+    var i = kv.indexOf('='); if (i > 0) P[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
+  });
+  var sayiAl = function (k) { var x = parseFloat(P[k]); return isFinite(x) ? x : 0; };
+  var SYM = String(P.s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  var COIN = String(P.c || '').toUpperCase().replace(/[^A-Z0-9]/g, '') || SYM.replace(/USDT$/, '');
+  var M = sayiAl('m'), Q = sayiAl('q'), H = sayiAl('h'), ST = sayiAl('st'), IZ = sayiAl('iz'), T0 = sayiAl('t'), Z = sayiAl('z');
+  var D = Math.max(0, Math.min(10, Math.round(sayiAl('d')) || 6));
+  var HT = String(P.ht || 'hedef');
+  var EMIR = String(P.e || '').replace(/[^0-9/]/g, '');
+  var $ = function (id) { return document.getElementById(id); };
+  var YESIL = '#3ccf91', KIRMIZI = '#e5484d';
+
+  function tr(x, d) {
+    var p = Math.abs(x).toFixed(d).split('.');
+    var t = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return p.length > 1 ? t + ',' + p[1] : t;
+  }
+  function hata(m) { var h = $('hata'); h.textContent = m; h.style.display = 'block'; }
+  if (!SYM || !(M > 0) || !(Q > 0)) { hata('Pozisyon bilgisi eksik. Telegram\'da "canli" yazıp alttaki 📈 düğmesinden aç.'); }
+  $('coin').textContent = COIN || '-';
+  $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' $ yatırım';
+  $('emir').textContent = EMIR ? EMIR + ' doldu' : 'yok';
+  if (HT === 'iz') $('hedefEt').textContent = 'İz korumasına uzaklık';
+  if (HT === 'senin') $('hedefEt').textContent = 'Senin fiyatına kalan';
+  if (Z > 0) { var zz = new Date(Z); $('not').textContent = 'Pozisyon bilgisi ' + ('0' + zz.getHours()).slice(-2) + ':' + ('0' + zz.getMinutes()).slice(-2) + ' itibarıyla (canli yazdığın an). Fiyat Binance\'ten canlı.'; }
+
+  // ---- veri ----
+  var mumlar = [];      // {t,o,h,l,c}
+  var alis = 0, onceki = 0, sonVeri = 0;
+  function mumYaz(t, o, h, l, c) {
+    var son = mumlar[mumlar.length - 1];
+    if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; }
+    else if (!son || t > son.t) { mumlar.push({ t: t, o: o, h: h, l: l, c: c }); if (mumlar.length > 90) mumlar.shift(); }
+  }
+  function gecmisYukle() {
+    var adresler = ['https://data-api.binance.vision', 'https://api.binance.com'];
+    var dene = function (i) {
+      if (i >= adresler.length || !SYM) return;
+      fetch(adresler[i] + '/api/v3/klines?symbol=' + SYM + '&interval=1m&limit=90').then(function (r) {
+        if (!r.ok) throw new Error(r.status); return r.json();
+      }).then(function (k) {
+        var eski = mumlar; mumlar = [];
+        k.forEach(function (x) { mumYaz(+x[0], +x[1], +x[2], +x[3], +x[4]); });
+        eski.forEach(function (x) { mumYaz(x.t, x.o, x.h, x.l, x.c); });
+        if (!alis && mumlar.length) alis = mumlar[mumlar.length - 1].c;
+        ciz();
+      }).catch(function () { dene(i + 1); });
+    };
+    dene(0);
+  }
+  var ws = null, wsSira = 0, bekle = 1000;
+  function baglan() {
+    if (!SYM) return;
+    var s = SYM.toLowerCase();
+    var adresler = ['wss://data-stream.binance.vision/stream?streams=', 'wss://stream.binance.com:9443/stream?streams='];
+    var url = adresler[wsSira % adresler.length] + s + '@kline_1m/' + s + '@bookTicker';
+    try { ws = new WebSocket(url); } catch (e) { tekrar(); return; }
+    ws.onopen = function () { bekle = 1000; };
+    ws.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      var d = m && m.data; if (!d) return;
+      sonVeri = Date.now();
+      if (d.e === 'kline' && d.k) { var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c); if (!alis) alis = +k.c; }
+      else if (d.b !== undefined) { var b = parseFloat(d.b); if (b > 0) alis = b; }
+      ciz();
+    };
+    ws.onclose = function () { tekrar(); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  }
+  function tekrar() { wsSira++; setTimeout(baglan, bekle); bekle = Math.min(bekle * 2, 15000); }
+  setInterval(function () {
+    var acik = Date.now() - sonVeri < 5000;
+    $('baglanti').className = 'canli ' + (acik ? 'acik' : 'kapali');
+    $('baglantiYazi').textContent = acik ? 'CANLI' : 'BAĞLANIYOR';
+    sureYaz();
+  }, 1000);
+  function sureYaz() {
+    if (!(T0 > 0)) { $('sure').textContent = '-'; return; }
+    var s = Math.max(0, Math.floor((Date.now() - T0) / 1000)), g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60);
+    $('sure').textContent = g > 0 ? g + ' gün ' + sa + ' sa' : sa > 0 ? sa + ' sa ' + dk + ' dk' : dk + ' dk ' + ('0' + s % 60).slice(-2) + ' sn';
+  }
+
+  // ---- cizim ----
+  var cv = $('cv'), cx = cv.getContext('2d');
+  function ciz() {
+    var b = alis;
+    if (b > 0 && M > 0 && Q > 0) {
+      var pnl = (b - M) * Q - b * Q * 0.001, yz = pnl / (M * Q) * 100, renk = pnl >= 0 ? YESIL : KIRMIZI;
+      $('pnl').textContent = (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' $'; $('pnl').style.color = renk;
+      $('yuzde').textContent = (yz >= 0 ? '+%' : '−%') + tr(yz, 2); $('yuzde').style.color = renk;
+      $('elde').textContent = tr(b * Q * 0.999, 2) + ' $';
+      var hedefFiyat = HT === 'iz' ? IZ : H;
+      if (hedefFiyat > 0) {
+        if (HT === 'iz') $('kalan').textContent = '−%' + tr(Math.max(0, (1 - hedefFiyat / b) * 100), 2);
+        else $('kalan').textContent = b >= hedefFiyat ? 'Hedefte' : '+%' + tr((hedefFiyat / b - 1) * 100, 2);
+      } else $('kalan').textContent = '-';
+      $('evet').disabled = false;
+    }
+    var w = cv.clientWidth, h = cv.clientHeight, r = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
+    var sag = 78, ust = 10, alt = 10, alan = w - sag - 8, adim = 9, n = Math.max(10, Math.floor(alan / adim));
+    var gor = mumlar.slice(-n);
+    if (!gor.length) { cx.fillStyle = '#8793a2'; cx.font = '13px system-ui'; cx.fillText('Grafik yükleniyor…', 12, h / 2); return; }
+    var lo = Infinity, hi = -Infinity;
+    gor.forEach(function (m) { lo = Math.min(lo, m.l); hi = Math.max(hi, m.h); });
+    var son = gor[gor.length - 1].c, yakin = function (v) { return v > 0 && Math.abs(v / son - 1) < 0.15; };
+    [M, H, ST, IZ, b].forEach(function (v) { if (yakin(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+    var pay = (hi - lo) * 0.08 || hi * 0.01; lo -= pay; hi += pay;
+    var y = function (v) { return ust + (hi - v) / (hi - lo) * (h - ust - alt); };
+    gor.forEach(function (m, i) {
+      var x = 8 + i * adim, yuk = m.c >= m.o; cx.fillStyle = yuk ? YESIL : KIRMIZI;
+      cx.fillRect(x + 3, y(m.h), 1, Math.max(1, y(m.l) - y(m.h)));
+      var y1 = y(Math.max(m.o, m.c)), y2 = y(Math.min(m.o, m.c)); cx.fillRect(x, y1, 7, Math.max(1.5, y2 - y1));
+    });
+    var etiketler = [];
+    var cizgi = function (v, renk, kesik, yazi1) {
+      if (!yakin(v)) return; var yy = Math.round(y(v)) + 0.5;
+      cx.strokeStyle = renk; cx.lineWidth = 1; cx.setLineDash(kesik ? [4, 4] : []); cx.beginPath(); cx.moveTo(4, yy); cx.lineTo(w - sag, yy); cx.stroke(); cx.setLineDash([]);
+      etiketler.push({ y: yy, renk: renk, yazi: yazi1, fiyat: tr(v, D) });
+    };
+    if (HT === 'iz') cizgi(IZ, YESIL, true, 'İz koruma'); else cizgi(H, YESIL, true, HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'));
+    cizgi(M, '#6b7787', true, 'Maliyet');
+    if (ST > 0) cizgi(ST, '#f0a040', true, 'Stop');
+    cx.font = '11px system-ui'; cx.textAlign = 'right';
+    etiketler.sort(function (a, c) { return a.y - c.y; });
+    var sonY = -99; etiketler.forEach(function (e) {
+      var yy = Math.max(e.y - 14, sonY + 30, 12); sonY = yy; cx.fillStyle = e.renk;
+      cx.fillText(e.yazi, w - 6, yy); cx.fillText(e.fiyat, w - 6, yy + 13);
+    });
+    if (b > 0) {
+      var yb = Math.round(y(b)) + 0.5, renk2 = b >= onceki ? YESIL : KIRMIZI;
+      cx.strokeStyle = renk2; cx.globalAlpha = .7; cx.beginPath(); cx.moveTo(4, yb); cx.lineTo(w - sag, yb); cx.stroke(); cx.globalAlpha = 1;
+      var yazi = tr(b, D); cx.font = 'bold 12px system-ui'; var gen = cx.measureText(yazi).width + 12;
+      var ty = Math.max(2, Math.min(h - 20, yb - 9));
+      cx.fillStyle = renk2; cx.fillRect(w - gen - 4, ty, gen, 18); cx.fillStyle = '#0b0f14'; cx.textAlign = 'center'; cx.fillText(yazi, w - 4 - gen / 2, ty + 13);
+      onceki = b;
+    }
+  }
+  window.addEventListener('resize', ciz);
+
+  // ---- sat ----
+  function onayAc() {
+    if (!(alis > 0)) return;
+    $('onayBaslik').textContent = COIN + ' satılsın mı?';
+    var pnl = (alis - M) * Q - alis * Q * 0.001;
+    $('onayYazi').textContent = 'Cüzdandaki ' + COIN + "'nin tamamı en iyi alış fiyatından satılır (şu an " + tr(alis, D) + '). '
+      + 'Bekleyen satış emirleri önce iptal edilir. Tahmini sonuç: ' + (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' $';
+    $('perde').className = 'perde ac';
+    try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
+  }
+  $('satDugme').addEventListener('click', onayAc);
+  $('vazgec').addEventListener('click', function () { $('perde').className = 'perde'; });
+  $('evet').addEventListener('click', function () {
+    $('perde').className = 'perde';
+    var veri = JSON.stringify({ i: 'sat', c: COIN, z: Date.now() });
+    if (tg && tg.sendData && tg.platform && tg.platform !== 'unknown') {
+      try { tg.sendData(veri); return; } catch (e) {}
+    }
+    hata('Satış isteği gönderilemedi: bu ekran alttaki "📈 Canlı" klavye düğmesinden açılmalı. Hemen satmak için sohbete "sat ' + COIN.toLowerCase() + '" yaz.');
+  });
+
+  gecmisYukle(); baglan(); sureYaz(); ciz();
+})();
+</script>
+</body>
+</html>
