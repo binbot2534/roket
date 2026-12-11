@@ -15,8 +15,12 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .coin{display:flex;align-items:baseline;gap:8px}
 .coin b{font-size:22px;letter-spacing:.01em}
 .coin span{font-size:14px;color:var(--soluk)}
-.gun{display:flex;align-items:baseline;gap:8px;padding:0 16px 4px;font-size:14px;color:var(--soluk)}
-.gun b{font-size:20px}
+.fiyatSatir{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:2px 16px 6px}
+.fiyat{font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
+.gunKutu{text-align:right;font-size:13px;color:var(--soluk);line-height:1.35}
+.gunKutu b{font-size:22px}
+.tepe{padding:0 16px 6px;font-size:13px;color:var(--soluk);white-space:nowrap}
+.derin .d{font-size:15px}
 .canli{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
 .nokta{width:8px;height:8px;border-radius:50%;background:var(--turuncu)}
 .canli.acik{color:var(--yesil)} .canli.acik .nokta{background:var(--yesil);animation:nabiz 1.4s infinite}
@@ -29,7 +33,7 @@ main{display:flex;flex-direction:column;gap:12px;padding:8px 16px 16px;flex:1}
 .kz .buyuk{font-size:44px;font-weight:700;line-height:1.1}
 .kz .yuzde{font-size:18px;font-weight:600}
 .kz .alt{font-size:13px;color:var(--soluk);margin-top:2px}
-.grafik{position:relative;height:250px;border-radius:16px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
+.grafik{position:relative;height:220px;border-radius:16px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
 .izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .kutu{padding:10px 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi)}
@@ -54,7 +58,11 @@ canvas{display:block;width:100%;height:100%}
   <div class="coin"><b id="coin">-</b><span>/ USDT · 1 dk</span></div>
   <div class="canli kapali" id="baglanti"><span class="nokta" aria-hidden="true"></span><span id="baglantiYazi">BAĞLANIYOR</span></div>
 </div>
-<div class="gun sayi">Bugün (UTC 00'dan) <b id="gunYuzde">-</b></div>
+<div class="fiyatSatir">
+  <div class="fiyat sayi" id="fiyat">-</div>
+  <div class="gunKutu sayi"><div>Bugün (UTC 00)</div><b id="gunYuzde">-</b></div>
+</div>
+<div class="tepe sayi" id="tepe"></div>
 <main>
   <div class="hata" id="hata"></div>
   <section class="kz" aria-live="polite">
@@ -69,6 +77,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="kutu"><div class="e">Şu an satsan</div><div class="d sayi" id="elde">-</div></div>
     <div class="kutu"><div class="e">Pozisyon süresi</div><div class="d sayi" id="sure">-</div></div>
   </div>
+  <div class="kutu derin"><div class="e">Alıcılar (en iyi alıştan %0,3 aşağıya kadar)</div><div class="d sayi" id="derin">-</div></div>
   <button class="sat" id="satDugme">Hepsini sat · en iyi alış fiyatından</button>
   <div class="not sayi" id="not"></div>
 </main>
@@ -122,7 +131,7 @@ canvas{display:block;width:100%;height:100%}
 
   // ---- veri ----
   var mumlar = [];      // {t,o,h,l,c}
-  var alis = 0, onceki = 0, sonVeri = 0, gunAcilis = 0;
+  var alis = 0, onceki = 0, sonVeri = 0, gunAcilis = 0, gunTepe = 0, defter = null;
   function mumYaz(t, o, h, l, c) {
     var son = mumlar[mumlar.length - 1];
     if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; }
@@ -134,7 +143,7 @@ canvas{display:block;width:100%;height:100%}
       if (i >= adresler.length || !SYM) return;
       fetch(adresler[i] + '/api/v3/klines?symbol=' + SYM + '&interval=1d&limit=1').then(function (r) {
         if (!r.ok) throw new Error(r.status); return r.json();
-      }).then(function (k) { if (k && k.length && !gunAcilis) { gunAcilis = +k[k.length - 1][1]; ciz(); } }).catch(function () {});
+      }).then(function (k) { if (k && k.length && !gunAcilis) { gunAcilis = +k[k.length - 1][1]; gunTepe = Math.max(gunTepe, +k[k.length - 1][2]); ciz(); } }).catch(function () {});
       fetch(adresler[i] + '/api/v3/klines?symbol=' + SYM + '&interval=1m&limit=90').then(function (r) {
         if (!r.ok) throw new Error(r.status); return r.json();
       }).then(function (k) {
@@ -152,14 +161,15 @@ canvas{display:block;width:100%;height:100%}
     if (!SYM) return;
     var s = SYM.toLowerCase();
     var adresler = ['wss://data-stream.binance.vision/stream?streams=', 'wss://stream.binance.com:9443/stream?streams='];
-    var url = adresler[wsSira % adresler.length] + s + '@kline_1m/' + s + '@kline_1d/' + s + '@bookTicker';
+    var url = adresler[wsSira % adresler.length] + s + '@kline_1m/' + s + '@kline_1d/' + s + '@bookTicker/' + s + '@depth20@1000ms';
     try { ws = new WebSocket(url); } catch (e) { tekrar(); return; }
     ws.onopen = function () { bekle = 1000; };
     ws.onmessage = function (ev) {
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       var d = m && m.data; if (!d) return;
       sonVeri = Date.now();
-      if (d.e === 'kline' && d.k && d.k.i === '1d') { gunAcilis = +d.k.o; }   // UTC 00:00 acilisi (gece yarisi kendiligi yenilenir)
+      if (d.e === 'kline' && d.k && d.k.i === '1d') { if (+d.k.o !== gunAcilis) gunTepe = 0; gunAcilis = +d.k.o; gunTepe = Math.max(gunTepe, +d.k.h); }   // UTC 00:00 acilisi (gece yarisi kendiliginden yenilenir)
+      else if (d.bids) { defter = d.bids; }
       else if (d.e === 'kline' && d.k) { var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c); if (!alis) alis = +k.c; }
       else if (d.b !== undefined) { var b = parseFloat(d.b); if (b > 0) alis = b; }
       ciz();
@@ -197,9 +207,23 @@ canvas{display:block;width:100%;height:100%}
       $('evet').disabled = false;
     }
     var gf = b > 0 ? b : (mumlar.length ? mumlar[mumlar.length - 1].c : 0);
+    if (gf > 0) {
+      var fy = tr(gf, D); $('fiyat').textContent = fy; $('fiyat').style.fontSize = fy.length > 8 ? '32px' : '40px';
+      $('fiyat').style.color = gf >= (onceki || gf) ? YESIL : KIRMIZI;
+    }
     if (gf > 0 && gunAcilis > 0) {
       var gy = (gf / gunAcilis - 1) * 100;
       $('gunYuzde').textContent = (gy >= 0 ? '+%' : '−%') + tr(gy, 2); $('gunYuzde').style.color = gy >= 0 ? YESIL : KIRMIZI;
+      var tp = Math.max(gunTepe, gf);
+      $('tepe').textContent = 'Gün tepesi ' + ((tp / gunAcilis - 1) >= 0 ? '+%' : '−%') + tr((tp / gunAcilis - 1) * 100, 1) + ' · tepeden ' + (gf >= tp ? '%0' : '−%' + tr((1 - gf / tp) * 100, 1));
+    }
+    if (defter && defter.length && b > 0 && Q > 0) {
+      var en = parseFloat(defter[0][0]), taban = en * 0.997, top = 0, tamam = false;
+      for (var i = 0; i < defter.length; i++) { var dp = parseFloat(defter[i][0]), dq = parseFloat(defter[i][1]); if (dp < taban) { tamam = true; break; } top += dp * dq; }
+      var deger = b * Q, kat = top / deger, el = $('derin');
+      var not1 = kat >= 3 ? 'rahat' : kat >= 1 ? 'yeterli' : 'ince: bir kısmı %0,3\'ün altına kayabilir';
+      el.textContent = (tamam ? '' : '≥ ') + tr(top, 0) + ' $ · senin ' + tr(deger, 0) + ' $ → ' + not1;
+      el.style.color = kat >= 3 ? YESIL : kat >= 1 ? '' : '#f0a040';
     }
     var w = cv.clientWidth, h = cv.clientHeight, r = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
