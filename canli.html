@@ -190,6 +190,26 @@ canvas{display:block;width:100%;height:100%}
     $('sure').textContent = g > 0 ? g + ' gün ' + sa + ' sa' : sa > 0 ? sa + ' sa ' + dk + ' dk' : dk + ' dk ' + ('0' + s % 60).slice(-2) + ' sn';
   }
 
+  // ---- Supertrend (ATR 10, çarpan 3; TradingView/Binance tanımı, ATR = RMA) ----
+  var ST_N = 10, ST_K = 3;
+  function supertrend(dz) {
+    var out = [], toplam = 0, atr = 0, oUp, oDn, trend = 1;
+    for (var i = 0; i < dz.length; i++) {
+      var c = dz[i], pc = i > 0 ? dz[i - 1].c : c.c;
+      var trr = i > 0 ? Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc)) : c.h - c.l;
+      if (i < ST_N) { toplam += trr; if (i < ST_N - 1) { out.push(null); continue; } atr = toplam / ST_N; }
+      else atr = (atr * (ST_N - 1) + trr) / ST_N;
+      var src = (c.h + c.l) / 2, up = src - ST_K * atr, dn = src + ST_K * atr;
+      var up1 = oUp === undefined ? up : oUp, dn1 = oDn === undefined ? dn : oDn;
+      if (pc > up1) up = Math.max(up, up1);
+      if (pc < dn1) dn = Math.min(dn, dn1);
+      if (trend === -1 && c.c > dn1) trend = 1; else if (trend === 1 && c.c < up1) trend = -1;
+      out.push({ v: trend === 1 ? up : dn, t: trend });
+      oUp = up; oDn = dn;
+    }
+    return out;
+  }
+
   // ---- cizim ----
   var cv = $('cv'), cx = cv.getContext('2d');
   function ciz() {
@@ -228,23 +248,57 @@ canvas{display:block;width:100%;height:100%}
     var w = cv.clientWidth, h = cv.clientHeight, r = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
     cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
-    var sag = 78, ust = 10, alt = 10, alan = w - sag - 8, adim = 9, n = Math.max(10, Math.floor(alan / adim));
-    var gor = mumlar.slice(-n);
+    var sag = 92, ust = 10, alt = 10, alan = w - sag - 8, adim = 9, n = Math.max(10, Math.floor(alan / adim));
+    var gor = mumlar.slice(-n), stTum = supertrend(mumlar), stGor = stTum.slice(-gor.length);
+    window.__st = stTum;
     if (!gor.length) { cx.fillStyle = '#8793a2'; cx.font = '13px system-ui'; cx.fillText('Grafik yükleniyor…', 12, h / 2); return; }
     var lo = Infinity, hi = -Infinity;
     gor.forEach(function (m) { lo = Math.min(lo, m.l); hi = Math.max(hi, m.h); });
-    var son = gor[gor.length - 1].c, yakin = function (v) { return v > 0 && Math.abs(v / son - 1) < 0.15; };
-    [M, H, ST, IZ, b].forEach(function (v) { if (yakin(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
-    var pay = (hi - lo) * 0.08 || hi * 0.01; lo -= pay; hi += pay;
+    var tepeI = 0, dipI = 0;
+    gor.forEach(function (m, i) { if (m.h > gor[tepeI].h) tepeI = i; if (m.l < gor[dipI].l) dipI = i; });
+    window.__tepeDip = [gor[tepeI].h, gor[dipI].l];
+    stGor.forEach(function (x) { if (x) { lo = Math.min(lo, x.v); hi = Math.max(hi, x.v); } });
+    if (b > 0) { lo = Math.min(lo, b); hi = Math.max(hi, b); }
+    var pay = (hi - lo) * 0.10 || hi * 0.01; lo -= pay; hi += pay;
+    window.__aralik = [lo, hi];
+    var icinde = function (v) { return v > 0 && v >= lo && v <= hi; };
     var y = function (v) { return ust + (hi - v) / (hi - lo) * (h - ust - alt); };
     gor.forEach(function (m, i) {
       var x = 8 + i * adim, yuk = m.c >= m.o; cx.fillStyle = yuk ? YESIL : KIRMIZI;
       cx.fillRect(x + 3, y(m.h), 1, Math.max(1, y(m.l) - y(m.h)));
       var y1 = y(Math.max(m.o, m.c)), y2 = y(Math.min(m.o, m.c)); cx.fillRect(x, y1, 7, Math.max(1.5, y2 - y1));
     });
+    // Supertrend: yükselişte yeşil (fiyatın altında), düşüşte kırmızı (üstünde); yön değişince yeni parça
+    cx.lineWidth = 1.5;
+    for (var si = 0; si < stGor.length; si++) {
+      var a = stGor[si]; if (!a) continue;
+      var xa = 8 + si * adim, ya = y(a.v), p0 = si > 0 ? stGor[si - 1] : null;
+      cx.strokeStyle = a.t === 1 ? YESIL : KIRMIZI; cx.beginPath();
+      if (p0 && p0.t === a.t) { cx.moveTo(xa - adim + 7, y(p0.v)); cx.lineTo(xa, ya); } else cx.moveTo(xa, ya);
+      cx.lineTo(xa + 7, ya); cx.stroke();
+    }
+    var stSon = stGor.length ? stGor[stGor.length - 1] : null;
+    if (stSon) {
+      cx.font = '11px system-ui'; cx.textAlign = 'left'; cx.fillStyle = stSon.t === 1 ? YESIL : KIRMIZI;
+      cx.fillText('SUPERTREND(10,3) ' + tr(stSon.v, D) + (stSon.t === 1 ? ' ▲ yükseliş' : ' ▼ düşüş'), 8, 12);
+    }
+    // Binance gibi: görünen kısmın en yüksek ve en düşük fiyatı, fitil ucunda
+    var isaret = function (i, v, ustte) {
+      var x = 8 + i * adim + 3, yy = y(v), sola = i > gor.length / 2, uz = 14;
+      cx.strokeStyle = '#c3ccd7'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, yy); cx.lineTo(sola ? x - uz : x + uz, yy); cx.stroke();
+      cx.fillStyle = '#e8edf3'; cx.font = '11px system-ui'; cx.textAlign = sola ? 'right' : 'left';
+      cx.fillText(tr(v, D), sola ? x - uz - 3 : x + uz + 3, yy + (ustte ? 4 : 4));
+    };
+    isaret(tepeI, gor[tepeI].h, true); isaret(dipI, gor[dipI].l, false);
     var etiketler = [];
     var cizgi = function (v, renk, kesik, yazi1) {
-      if (!yakin(v)) return; var yy = Math.round(y(v)) + 0.5;
+      if (!(v > 0)) return;
+      if (!icinde(v)) {   // grafik disinda: cizgi yok, ust/alt kenarda ok ve uzaklik
+        var ust_ = v > hi, ref = b > 0 ? b : gor[gor.length - 1].c, uz = (v / ref - 1) * 100;
+        etiketler.push({ y: ust_ ? 14 : h - 22, renk: renk, yazi: (ust_ ? '▲ ' : '▼ ') + yazi1.split(' · ')[0] + ' ' + (uz >= 0 ? '+%' : '−%') + tr(uz, 1), fiyat: tr(v, D), kenar: true });
+        return;
+      }
+      var yy = Math.round(y(v)) + 0.5;
       cx.strokeStyle = renk; cx.lineWidth = 1; cx.setLineDash(kesik ? [4, 4] : []); cx.beginPath(); cx.moveTo(4, yy); cx.lineTo(w - sag, yy); cx.stroke(); cx.setLineDash([]);
       etiketler.push({ y: yy, renk: renk, yazi: yazi1, fiyat: tr(v, D) });
     };
@@ -254,7 +308,7 @@ canvas{display:block;width:100%;height:100%}
     cx.font = '11px system-ui'; cx.textAlign = 'right';
     etiketler.sort(function (a, c) { return a.y - c.y; });
     var sonY = -99; etiketler.forEach(function (e) {
-      var yy = Math.max(e.y - 14, sonY + 30, 12); sonY = yy; cx.fillStyle = e.renk;
+      var yy = e.kenar ? Math.max(e.y, sonY + 30) : Math.max(e.y - 14, sonY + 30, 12); sonY = yy; cx.fillStyle = e.renk;
       cx.fillText(e.yazi, w - 6, yy); cx.fillText(e.fiyat, w - 6, yy + 13);
     });
     if (b > 0) {
