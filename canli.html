@@ -8,39 +8,41 @@
 <style>
 :root{--zemin:#0b0f14;--kart:#121922;--cizgi:#1d2733;--yazi:#e8edf3;--soluk:#9aa6b4;--yesil:#3ccf91;--kirmizi:#e5484d;--mavi:#8ab4ff;--turuncu:#f0a040}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--zemin);color:var(--yazi);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;display:flex;flex-direction:column}
+body{height:var(--tg-viewport-stable-height,100vh);display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto}
 .sayi{font-variant-numeric:tabular-nums}
-.ust{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
-.coin{display:flex;align-items:baseline;gap:8px}
-.coin b{font-size:22px;letter-spacing:.01em}
-.coin span{font-size:14px;color:var(--soluk)}
-.fiyatSatir{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:2px 16px 6px}
-.fiyat{font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
-.gunKutu{text-align:right;font-size:13px;color:var(--soluk);line-height:1.35}
-.gunKutu b{font-size:22px}
-.tepe{padding:0 16px 6px;font-size:13px;color:var(--soluk);white-space:nowrap}
-.derin .d{font-size:15px}
-.canli{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
-.nokta{width:8px;height:8px;border-radius:50%;background:var(--turuncu)}
+.ust{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 0}
+.coin{display:flex;align-items:baseline;gap:6px}
+.coin b{font-size:18px;letter-spacing:.01em}
+.coin span{font-size:12px;color:var(--soluk)}
+.canli{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600}
+.nokta{width:7px;height:7px;border-radius:50%;background:var(--turuncu)}
 .canli.acik{color:var(--yesil)} .canli.acik .nokta{background:var(--yesil);animation:nabiz 1.4s infinite}
 .canli.kapali{color:var(--turuncu)}
 @keyframes nabiz{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
-main{display:flex;flex-direction:column;gap:12px;padding:8px 16px 16px;flex:1}
-.kz{padding:14px 16px;border-radius:16px;background:var(--kart);border:1px solid var(--cizgi)}
-.kz .etiket{font-size:12px;color:var(--soluk);letter-spacing:.04em}
-.kz .satir{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.kz .buyuk{font-size:44px;font-weight:700;line-height:1.1}
-.kz .yuzde{font-size:18px;font-weight:600}
-.kz .alt{font-size:13px;color:var(--soluk);margin-top:2px}
-.grafik{position:relative;height:220px;border-radius:16px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
-.izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.kutu{padding:10px 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi)}
-.kutu .e{font-size:12px;color:var(--soluk)} .kutu .d{font-size:17px;font-weight:600;margin-top:2px}
-.sat{height:56px;border:0;border-radius:14px;background:var(--kirmizi);color:#fff;font-size:17px;font-weight:700;width:100%;font-family:inherit}
+.fiyatSatir{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 14px}
+.fiyat{font-size:34px;font-weight:700;line-height:1.08;letter-spacing:-.01em}
+.gunKutu{text-align:right;font-size:11px;color:var(--soluk);line-height:1.3}
+.gunKutu b{font-size:19px}
+.tepe{padding:0 14px 2px;font-size:12px;color:var(--soluk);white-space:nowrap}
+main{display:flex;flex-direction:column;gap:8px;padding:4px 14px 10px;flex:1;min-height:0}
+.kz{padding:7px 12px;border-radius:14px;background:var(--kart);border:1px solid var(--cizgi);flex:none}
+.kz .satir{display:flex;align-items:baseline;gap:10px}
+.kz .buyuk{font-size:30px;font-weight:700;line-height:1.1}
+.kz .yuzde{font-size:16px;font-weight:600}
+.kz .et{margin-left:auto;font-size:11px;color:var(--soluk);text-align:right;line-height:1.2}
+.kz .alt{font-size:12px;color:var(--soluk)}
+.grafik{position:relative;flex:1;min-height:150px;border-radius:14px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.dortlu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.mini{padding:5px 8px;border-radius:10px;background:var(--kart);border:1px solid var(--cizgi);min-width:0}
+.mini .e{font-size:11px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .d{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.derinSatir{font-size:12.5px;color:var(--soluk);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.derinSatir b{font-weight:600;color:var(--yazi)}
+.sat{height:48px;border:0;border-radius:14px;background:var(--kirmizi);color:#fff;font-size:16px;font-weight:700;width:100%;font-family:inherit;flex:none}
 .sat:active{opacity:.85}
-.not{font-size:11px;line-height:15px;color:#8793a2;text-align:center}
 .perde{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;flex-direction:column;justify-content:flex-end;z-index:5}
 .perde.ac{display:flex}
 .sayfa{display:flex;flex-direction:column;gap:12px;padding:20px 16px 28px;background:#151d27;border-radius:20px 20px 0 0;border-top:1px solid #243042}
@@ -50,7 +52,7 @@ canvas{display:block;width:100%;height:100%}
 .iki button{height:50px;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit}
 .vaz{border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}
 .evet{border:0;background:var(--kirmizi);color:#fff;font-weight:700}
-.hata{display:none;padding:12px 14px;border-radius:12px;background:#2a1517;border:1px solid #5a2328;color:#ffd7d9;font-size:14px;line-height:20px}
+.hata{display:none;padding:10px 12px;border-radius:12px;background:#2a1517;border:1px solid #5a2328;color:#ffd7d9;font-size:13px;line-height:18px;flex:none}
 </style>
 </head>
 <body>
@@ -66,20 +68,18 @@ canvas{display:block;width:100%;height:100%}
 <main>
   <div class="hata" id="hata"></div>
   <section class="kz" aria-live="polite">
-    <div class="etiket">ŞU ANKİ KÂR / ZARAR (satış komisyonu dahil)</div>
-    <div class="satir"><span class="buyuk sayi" id="pnl">-</span><span class="yuzde sayi" id="yuzde"></span></div>
+    <div class="satir"><span class="buyuk sayi" id="pnl">-</span><span class="yuzde sayi" id="yuzde"></span><span class="et">Kâr / zarar<br>komisyon dahil</span></div>
     <div class="alt sayi" id="ozet"></div>
   </section>
   <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı 1 dakikalık mum grafiği"></canvas></div>
-  <div class="izgara">
-    <div class="kutu"><div class="e" id="hedefEt">Hedefe kalan</div><div class="d sayi" id="kalan">-</div></div>
-    <div class="kutu"><div class="e">Limit emirler</div><div class="d sayi" id="emir">-</div></div>
-    <div class="kutu"><div class="e">Şu an satsan</div><div class="d sayi" id="elde">-</div></div>
-    <div class="kutu"><div class="e">Pozisyon süresi</div><div class="d sayi" id="sure">-</div></div>
+  <div class="dortlu">
+    <div class="mini"><div class="e" id="hedefEt">Hedefe</div><div class="d sayi" id="kalan">-</div></div>
+    <div class="mini"><div class="e">Emirler</div><div class="d sayi" id="emir">-</div></div>
+    <div class="mini"><div class="e">Satsan</div><div class="d sayi" id="elde">-</div></div>
+    <div class="mini"><div class="e">Süre</div><div class="d sayi" id="sure">-</div></div>
   </div>
-  <div class="kutu derin"><div class="e">Alıcılar (en iyi alıştan %0,3 aşağıya kadar)</div><div class="d sayi" id="derin">-</div></div>
+  <div class="derinSatir sayi">Alıcılar (ilk %0,3): <b id="derin">-</b></div>
   <button class="sat" id="satDugme">Hepsini sat · en iyi alış fiyatından</button>
-  <div class="not sayi" id="not"></div>
 </main>
 <div class="perde" id="perde" role="dialog" aria-modal="true" aria-labelledby="onayBaslik">
   <div class="sayfa">
@@ -95,6 +95,7 @@ canvas{display:block;width:100%;height:100%}
   var TG = function () { return window.Telegram && window.Telegram.WebApp; };
   var tgHazir = function () {
     var tg = TG();
+    try { if (tg && tg.onEvent) tg.onEvent('viewportChanged', function () { ciz(); }); } catch (e) {}
     try { if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0b0f14'); if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0f14'); } } catch (e) {}
   };
   if (document.readyState === 'complete' || document.readyState === 'interactive' && TG()) tgHazir();
@@ -125,9 +126,8 @@ canvas{display:block;width:100%;height:100%}
   $('coin').textContent = COIN || '-';
   $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' $ yatırım';
   $('emir').textContent = EMIR ? EMIR + ' doldu' : 'yok';
-  if (HT === 'iz') $('hedefEt').textContent = 'İz korumasına uzaklık';
-  if (HT === 'senin') $('hedefEt').textContent = 'Senin fiyatına kalan';
-  if (Z > 0) { var zz = new Date(Z); $('not').textContent = 'Pozisyon bilgisi ' + ('0' + zz.getHours()).slice(-2) + ':' + ('0' + zz.getMinutes()).slice(-2) + ' itibarıyla (canli yazdığın an). Fiyat Binance\'ten canlı.'; }
+  if (HT === 'iz') $('hedefEt').textContent = 'İz korumaya';
+  if (HT === 'senin') $('hedefEt').textContent = 'Fiyatına';
 
   // ---- veri ----
   var mumlar = [];      // {t,o,h,l,c}
@@ -187,7 +187,7 @@ canvas{display:block;width:100%;height:100%}
   function sureYaz() {
     if (!(T0 > 0)) { $('sure').textContent = '-'; return; }
     var s = Math.max(0, Math.floor((Date.now() - T0) / 1000)), g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60);
-    $('sure').textContent = g > 0 ? g + ' gün ' + sa + ' sa' : sa > 0 ? sa + ' sa ' + dk + ' dk' : dk + ' dk ' + ('0' + s % 60).slice(-2) + ' sn';
+    $('sure').textContent = g > 0 ? g + ' g ' + sa + ' sa' : sa > 0 ? sa + ' sa ' + dk + ' dk' : dk + ' dk';
   }
 
   // ---- Supertrend (ATR 10, çarpan 3; TradingView/Binance tanımı, ATR = RMA) ----
@@ -218,7 +218,7 @@ canvas{display:block;width:100%;height:100%}
       var pnl = (b - M) * Q - b * Q * 0.001, yz = pnl / (M * Q) * 100, renk = pnl >= 0 ? YESIL : KIRMIZI;
       $('pnl').textContent = (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' $'; $('pnl').style.color = renk;
       $('yuzde').textContent = (yz >= 0 ? '+%' : '−%') + tr(yz, 2); $('yuzde').style.color = renk;
-      $('elde').textContent = tr(b * Q * 0.999, 2) + ' $';
+      $('elde').textContent = tr(b * Q * 0.999, b * Q >= 1000 ? 0 : 2) + ' $';
       var hedefFiyat = HT === 'iz' ? IZ : H;
       if (hedefFiyat > 0) {
         if (HT === 'iz') $('kalan').textContent = '−%' + tr(Math.max(0, (1 - hedefFiyat / b) * 100), 2);
@@ -228,7 +228,7 @@ canvas{display:block;width:100%;height:100%}
     }
     var gf = b > 0 ? b : (mumlar.length ? mumlar[mumlar.length - 1].c : 0);
     if (gf > 0) {
-      var fy = tr(gf, D); $('fiyat').textContent = fy; $('fiyat').style.fontSize = fy.length > 8 ? '32px' : '40px';
+      var fy = tr(gf, D); $('fiyat').textContent = fy; $('fiyat').style.fontSize = fy.length > 8 ? '28px' : '34px';
       $('fiyat').style.color = gf >= (onceki || gf) ? YESIL : KIRMIZI;
     }
     if (gf > 0 && gunAcilis > 0) {
@@ -241,7 +241,7 @@ canvas{display:block;width:100%;height:100%}
       var en = parseFloat(defter[0][0]), taban = en * 0.997, top = 0, tamam = false;
       for (var i = 0; i < defter.length; i++) { var dp = parseFloat(defter[i][0]), dq = parseFloat(defter[i][1]); if (dp < taban) { tamam = true; break; } top += dp * dq; }
       var deger = b * Q, kat = top / deger, el = $('derin');
-      var not1 = kat >= 3 ? 'rahat' : kat >= 1 ? 'yeterli' : 'ince: bir kısmı %0,3\'ün altına kayabilir';
+      var not1 = kat >= 3 ? 'rahat' : kat >= 1 ? 'yeterli' : 'ince, kayabilir';
       el.textContent = (tamam ? '' : '≥ ') + tr(top, 0) + ' $ · senin ' + tr(deger, 0) + ' $ → ' + not1;
       el.style.color = kat >= 3 ? YESIL : kat >= 1 ? '' : '#f0a040';
     }
