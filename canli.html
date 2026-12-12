@@ -483,33 +483,38 @@ body.bayat canvas{opacity:.45}
     };
     isaret(tepeI, gor[tepeI].h); isaret(dipI, gor[dipI].l);
     var etiketler = [];
-    var cizgi = function (v, renk, kesik, yazi1) {
+    var gunEk = function (v) { return gunAcilis > 0 && v > 0 ? 'gün ' + yz((v / gunAcilis - 1) * 100, 1) : ''; };   // V10: hedefin UTC 00'a gore yuzdesi
+    var cizgi = function (v, renk, kesik, yazi1, gunlu) {
       if (!(v > 0)) return;
       if (!icinde(v)) {   // grafik disinda: cizgi yok, ust/alt kenarda ok ve uzaklik
         var ust_ = v > hi, ref = b > 0 ? b : gor[gor.length - 1].c, uz = (v / ref - 1) * 100;
-        etiketler.push({ y: ust_ ? 14 : h - alt + 4, renk: renk, yazi: (ust_ ? '▲ ' : '▼ ') + yazi1.split(' · ')[0] + ' ' + yz(uz, 1), fiyat: tr(v, D), kenar: true });
+        etiketler.push({ y: ust_ ? 14 : h - alt + 4, renk: renk, yazi: (ust_ ? '▲ ' : '▼ ') + yazi1.split(' · ')[0] + ' ' + yz(uz, 1), fiyat: tr(v, D), kenar: true, ek: gunlu ? gunEk(v) : '' });
         return;
       }
       var yy = Math.round(y(v)) + 0.5;
       cx.strokeStyle = renk; cx.lineWidth = 1; cx.setLineDash(kesik ? [4, 4] : []); cx.beginPath(); cx.moveTo(4, yy); cx.lineTo(w - sag, yy); cx.stroke(); cx.setLineDash([]);
-      etiketler.push({ y: yy, renk: renk, yazi: yazi1, fiyat: tr(v, D) });
+      etiketler.push({ y: yy, renk: renk, yazi: yazi1, fiyat: tr(v, D), ek: gunlu ? gunEk(v) : '' });
     };
     if (AL) {
       var refA = satis > 0 ? satis : gf;
-      if (refA > 0) cizgi(refA * (1 + KAR / 100), YESIL, true, 'Hedef');
+      if (refA > 0) cizgi(refA * (1 + KAR / 100), YESIL, true, 'Hedef', true);
     } else {
-      if (HT === 'iz') cizgi(IZ, YESIL, true, 'İz koruma'); else cizgi(H, YESIL, true, HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'));
+      if (HT === 'iz') cizgi(IZ, YESIL, true, 'İz koruma', true); else cizgi(H, YESIL, true, HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), true);
       cizgi(M, '#6b7787', true, 'Maliyet');
       if (ST > 0) cizgi(ST, '#f0a040', true, 'Stop');
     }
     cx.font = '11px system-ui'; cx.textAlign = 'right';
     etiketler.sort(function (a, c) { return a.y - c.y; });
     var fyb = b > 0 ? Math.max(2, Math.min(h - alt - 20, Math.round(y(b)) - 9)) : -999;   // fiyat kutusunun ust kenari
-    var sonY = -99; etiketler.forEach(function (e) {
-      var yy = e.kenar ? Math.max(e.y, sonY + 30) : Math.max(e.y - 14, sonY + 30, 12);
-      if (yy + 15 > fyb - 2 && yy - 10 < fyb + 32) yy = fyb + 34 + 14 + 26 <= h - zamanH ? fyb + 34 + 14 : fyb - 18;   // fiyat kutusuyla cakisiyorsa alta (sigmazsa uste)
-      sonY = yy; cx.fillStyle = e.renk;
+    var sonY = -99, sonBoy = 30; window.__etiketler = [];
+    etiketler.forEach(function (e) {
+      var boy = e.ek ? 43 : 30;
+      var yy = e.kenar ? Math.max(e.y, sonY + sonBoy) : Math.max(e.y - 14, sonY + sonBoy, 12);
+      if (yy + boy - 15 > fyb - 2 && yy - 10 < fyb + 32) yy = fyb + 34 + 14 + boy - 4 <= h - zamanH ? fyb + 34 + 14 : fyb - 18 - (boy - 30);   // fiyat kutusuyla cakisiyorsa alta (sigmazsa uste)
+      sonY = yy; sonBoy = boy; cx.fillStyle = e.renk;
       cx.fillText(e.yazi, w - 6, yy); cx.fillText(e.fiyat, w - 6, yy + 13);
+      if (e.ek) cx.fillText(e.ek, w - 6, yy + 26);
+      window.__etiketler.push([e.yazi, e.fiyat, e.ek || '']);
     });
     if (b > 0) {
       var yb = Math.round(y(b)) + 0.5, renk2 = b >= onceki ? YESIL : KIRMIZI;
