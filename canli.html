@@ -127,6 +127,9 @@ body.bayat canvas{opacity:.45}
   var D = Math.max(0, Math.min(10, Math.round(sayiAl('d')) || 6));
   var HT = String(P.ht || 'hedef');
   var EMIR = String(P.e || '').replace(/[^0-9/]/g, '');
+  // V11: hedef emir fiyatlari (bot verir); dolumlar fiyat hareketinden: fiyat emrin USTUNDE islem gorduyse o emir dolmustur
+  var EP = String(P.ep || '').split('_').map(parseFloat).filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
+  var EDOLU = parseInt(EMIR.split('/')[0], 10) || 0, hepsiDoluDendi = false;
   // V8: al modu (radar bildirimindeki 📈 Canlı): pozisyon yok; Al -> bota tek kullanimlik kodla istek
   var AL = String(P.md || '') === 'al';
   var NONCE = String(P.n || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
@@ -371,6 +374,7 @@ body.bayat canvas{opacity:.45}
         else $('kalan').textContent = b >= hedefFiyat ? 'Hedefte' : '+%' + tr(kx, kd);
       } else $('kalan').textContent = '-';
       $('evet').disabled = false;
+      if (EP.length) emirYaz();
     }
     var gf = b > 0 ? b : (m1.length ? m1[m1.length - 1].c : 0);
     if (gf > 0) {
@@ -546,6 +550,27 @@ body.bayat canvas{opacity:.45}
       }
     }
     window.__secim = secim ? secim.t : null;
+  }
+  function enYuksekAlistanBeri() {   // pozisyon acildigindan beri gorulen en yuksek islem fiyati (1 dk mumlar + eski kisim icin 1 sa)
+    var mx = 0, bas = T0 > 0 ? Math.floor(T0 / 60000) * 60000 : 0;
+    m1.forEach(function (x) { if (x.t >= bas && x.h > mx) mx = x.h; });
+    var m1bas = m1.length ? m1[0].t : Infinity;
+    uzun[60].forEach(function (x) { if (x.t >= T0 && x.t + 3600000 <= m1bas && x.h > mx) mx = x.h; });
+    return mx;
+  }
+  function emirYaz() {
+    var mx = enYuksekAlistanBeri(), dolu = 0, dok = 0;
+    EP.forEach(function (p) { if (mx > p * (1 + 1e-9)) dolu++; else if (mx >= p * (1 - 1e-9)) dok++; });
+    dolu = Math.max(dolu, EDOLU);
+    var hepsi = dolu >= EP.length;
+    $('emir').textContent = hepsi ? EP.length + '/' + EP.length + ' ✅' : dolu + (dok ? '–' + Math.min(EP.length, dolu + dok) : '') + '/' + EP.length;
+    $('emir').style.color = hepsi ? YESIL : dolu > 0 ? '#f0a040' : '';
+    window.__emir = { dolu: dolu, dok: dok, mx: mx };
+    if (hepsi && !hepsiDoluDendi) {
+      hepsiDoluDendi = true;
+      hata('✅ Fiyat tüm hedef emirlerinin üstünde işlem gördü: emirler dolmuş olmalı. Satış sonucu bot sohbetinde.', true);
+      boyut();
+    }
   }
   function boyut() {
     var tg = TG(), hh = (tg && tg.viewportStableHeight) || window.innerHeight;
