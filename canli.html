@@ -66,8 +66,10 @@ body.bayat canvas{opacity:.45}
 .hata{display:none;padding:10px 12px;border-radius:12px;background:#2a1517;border:1px solid #5a2328;color:#ffd7d9;font-size:13px;line-height:18px;flex:none}
 .hata.bilgi{background:#11261d;border-color:#1f5a40;color:#c9f5df}
 .karSatir{display:flex;align-items:center;gap:5px;flex:none}
-.karSatir .ke{font-size:12px;font-weight:600;color:var(--soluk);white-space:nowrap;min-width:30px}
-.karSatir button{flex:1;min-width:0;height:36px;padding:0;border:1px solid #243042;border-radius:10px;background:#0f151c;color:var(--yazi);font-size:15px;font-weight:700;font-family:inherit}
+.karSatir button{flex:1;min-width:0;height:36px;padding:0;border:1px solid #243042;border-radius:10px;background:#0f151c;color:var(--yazi);font-size:14px;font-weight:700;font-family:inherit}
+.karSatir button.ke{flex:none;height:36px;padding:0 3px 0 0;border:0;background:transparent;color:var(--soluk);font-size:12px;font-weight:600;white-space:nowrap;text-align:left;line-height:1.15}
+.karSatir button.ke b{display:block;color:var(--yazi);font-size:14px}
+.karSatir button.ke.geri b{color:var(--turuncu)}
 .karSatir button.sec{background:var(--yesil);border-color:var(--yesil);color:#0b0f14}
 .karSatir button:active{opacity:.75}
 .karSatir button:disabled{opacity:.45}
@@ -91,7 +93,7 @@ body.bayat canvas{opacity:.45}
   </section>
   <div class="sekme" id="sekme" role="tablist" aria-label="Mum aralığı"><button data-a="1" class="sec">1dk</button><button data-a="3">3dk</button><button data-a="15">15dk</button><button data-a="60">1sa</button><button data-a="1440">1g</button></div>
   <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı mum grafiği"></canvas><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
-  <div class="karSatir" id="karSatir" role="group" aria-label="Kâr hedefi"><span class="ke" id="karEt">Kâr</span><button data-k="3">%3</button><button data-k="4">%4</button><button data-k="5">%5</button><button data-k="6">%6</button><button data-k="7">%7</button><button data-k="8">%8</button></div>
+  <div class="karSatir" id="karSatir" role="group" aria-label="Kâr hedefi"><button type="button" class="ke" id="karEt">Kâr<b id="karSu">-</b></button></div>
   <div class="dortlu">
     <div class="mini"><div class="e" id="m1e">Hedefe</div><div class="d sayi" id="kalan">-</div></div>
     <div class="mini"><div class="e" id="m2e">Emirler</div><div class="d sayi" id="emir">-</div></div>
@@ -143,13 +145,17 @@ body.bayat canvas{opacity:.45}
   var BOT = String(P.b || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40);
   var KAR = sayiAl('k') > 0 ? sayiAl('k') : 5;
   var AL_OMUR = 30 * 60000;
+  // V13 (kullanici 13.12): dugmeler %4 %6 %7 %8 %9 %10 (bot 'ks' ile verir; 5 genel ayar, 3 kullanilmiyor). Solda su anki kar;
+  //   genelden farkliysa (turuncu, ↺) ona dokununca genel kara doner.
   // V12 (kullanici 12.12): grafigin altinda %3..%8 kar dugmeleri (hacim cubuklari kalkti).
   // Pozisyon ekrani: basinca bota '/start kar_COIN_N_kod' (= 'coin kar N', yalniz bu coin); hedef ve emir fiyatlari ekranda hemen yeni hedefe gecer.
   // Al ekrani: yalniz secer; Al baglantisina eklenir (al_COIN_kod_N).
-  var KSEC = [3, 4, 5, 6, 7, 8];
+  var KSEC = String(P.ks || '').split('_').map(parseFloat).filter(function (x) { return x > 0 && x < 100; }).slice(0, 8);
+  var KH = KSEC.length ? String(P.kx || '').split('_').map(parseFloat) : [];   // botun bu kar secenekleri icin hedefleri (tike yuvarli)
+  if (!KSEC.length) KSEC = [4, 6, 7, 8, 9, 10];
   var KAR0 = KAR;                                     // al modu: genel kar (botun ayari)
+  var G = AL ? KAR0 : sayiAl('g'), GH = sayiAl('gh');   // genel kar ve (pozisyonda) onun hedefi
   var TK = sayiAl('tk') > 0 ? sayiAl('tk') : Math.pow(10, -D);
-  var KH = String(P.kh || '').split('_').map(parseFloat);   // botun %3..%8 hedef fiyatlari (tike yuvarli)
   var POZK = sayiAl('k');                             // pozisyonun su anki kari
   if (!AL && !(POZK > 0) && M > 0 && H > 0) POZK = Math.round((H / M - 1) * 1000) / 10;
   var SECK = AL ? KAR : POZK, karSon = 0, EP_T0 = T0, sonrakiTepe = 0;
@@ -193,6 +199,7 @@ body.bayat canvas{opacity:.45}
   function karHedef(k) {   // pozisyon: botun o kardaki hedefi (link verir; yoksa maliyet x (1+k), tike yuvarli)
     var i = KSEC.indexOf(k), x = i >= 0 ? KH[i] : 0;
     if (x > 0) return x;
+    if (k === G && GH > 0) return GH;
     return M > 0 ? Math.round(M * (1 + k / 100) / TK) * TK : 0;
   }
   function merdiven(hc, n) {   // botun hedef emirleri: hedefin 2 adim alti .. 2 adim ustu (az parcada ortadan)
@@ -206,8 +213,11 @@ body.bayat canvas{opacity:.45}
     Array.prototype.forEach.call(satir.querySelectorAll('button'), function (b) {
       b.className = +b.getAttribute('data-k') === SECK ? 'sec' : '';
     });
-    $('karEt').textContent = SECK > 0 && KSEC.indexOf(SECK) < 0 ? 'Kâr ' + karBicim(SECK) : 'Kâr';
-    window.__kar = { sec: SECK, H: H, EP: EP.slice(), gizli: gizle };
+    var geri = G > 0 && SECK > 0 && SECK !== G;
+    $('karSu').textContent = SECK > 0 ? karBicim(SECK) + (geri ? ' ↺' : '') : '-';
+    $('karEt').className = 'ke' + (geri ? ' geri' : '');
+    $('karEt').title = geri ? 'Genel kâra (' + karBicim(G) + ') dön' : 'Şu anki kâr';
+    window.__kar = { sec: SECK, H: H, EP: EP.slice(), gizli: gizle, ks: KSEC.slice(), geri: geri };
   }
   function alKarYaz() {
     $('pnl').textContent = 'Hedef ' + yz(KAR, KAR % 1 ? 1 : 0);
@@ -231,9 +241,14 @@ body.bayat canvas{opacity:.45}
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Kâr') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
     boyut();
   }
+  KSEC.forEach(function (k) {   // V13: dugmeler bot listesinden
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-k', String(k)); b.textContent = karBicim(k);
+    $('karSatir').appendChild(b);
+  });
   $('karSatir').addEventListener('click', function (ev) {
     var bt = ev.target.closest ? ev.target.closest('button') : null; if (!bt || bt.disabled) return;
-    var k = +bt.getAttribute('data-k'); if (!(k > 0)) return;
+    var k = bt.id === 'karEt' ? (G > 0 && SECK !== G ? G : 0) : +bt.getAttribute('data-k');   // etiket: genel kara don
+    if (!(k > 0)) return;
     if (AL) { KAR = k; SECK = k; alKarYaz(); karYaz(); titret(); ciz(); return; }
     if (k === SECK) return;
     if (!NONCE || !BOT) { hata('Bu ekran kâr değiştiremiyor (eski ekran). Alttaki 📈 Canlı düğmesiyle yeniden aç ya da sohbete "' + COIN.toLowerCase() + ' kar ' + k + '" yaz.'); boyut(); return; }
