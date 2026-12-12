@@ -52,6 +52,10 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 .iki button{height:50px;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit}
 .vaz{border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}
 .evet{border:0;background:var(--kirmizi);color:#fff;font-weight:700}
+.eskiVeri{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 12px;border-radius:10px;background:rgba(42,21,23,.92);border:1px solid #5a2328;color:#ffd7d9;font-size:13px;font-weight:600;white-space:nowrap;z-index:2}
+.eskiVeri.ac{display:block}
+body.bayat .fiyat,body.bayat .kz .buyuk,body.bayat .kz .yuzde,body.bayat #gunYuzde{color:#6b7787!important}
+body.bayat canvas{opacity:.45}
 .hata{display:none;padding:10px 12px;border-radius:12px;background:#2a1517;border:1px solid #5a2328;color:#ffd7d9;font-size:13px;line-height:18px;flex:none}
 </style>
 </head>
@@ -71,7 +75,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
     <div class="satir"><span class="buyuk sayi" id="pnl">-</span><span class="yuzde sayi" id="yuzde"></span><span class="et">Kâr / zarar<br>komisyon dahil</span></div>
     <div class="alt sayi" id="ozet"></div>
   </section>
-  <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı 1 dakikalık mum grafiği"></canvas></div>
+  <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı 1 dakikalık mum grafiği"></canvas><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
   <div class="dortlu">
     <div class="mini"><div class="e" id="hedefEt">Hedefe</div><div class="d sayi" id="kalan">-</div></div>
     <div class="mini"><div class="e">Emirler</div><div class="d sayi" id="emir">-</div></div>
@@ -95,7 +99,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
   var TG = function () { return window.Telegram && window.Telegram.WebApp; };
   var tgHazir = function () {
     var tg = TG();
-    try { if (tg && tg.onEvent) tg.onEvent('viewportChanged', function () { boyut(); }); } catch (e) {}
+    try { if (tg && tg.onEvent) { tg.onEvent('viewportChanged', function () { boyut(); }); tg.onEvent('activated', function () { geriGeldi('activated'); }); } } catch (e) {}
     boyut();
     try { if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0b0f14'); if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0f14'); } } catch (e) {}
   };
@@ -132,7 +136,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 
   // ---- veri ----
   var mumlar = [];      // {t,o,h,l,c}
-  var alis = 0, onceki = 0, sonVeri = 0, gunAcilis = 0, gunTepe = 0, defter = null;
+  var alis = 0, onceki = 0, sonVeri = 0, gunAcilis = 0, gunTepe = 0, defter = null, sonRest = 0, wsAcilis = 0, ilkAcilis = true;
   function mumYaz(t, o, h, l, c) {
     var son = mumlar[mumlar.length - 1];
     if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; }
@@ -144,15 +148,18 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
       if (i >= adresler.length || !SYM) return;
       fetch(adresler[i] + '/api/v3/klines?symbol=' + SYM + '&interval=1d&limit=1').then(function (r) {
         if (!r.ok) throw new Error(r.status); return r.json();
-      }).then(function (k) { if (k && k.length && !gunAcilis) { gunAcilis = +k[k.length - 1][1]; gunTepe = Math.max(gunTepe, +k[k.length - 1][2]); ciz(); } }).catch(function () {});
+      }).then(function (k) { if (k && k.length && !gunAcilis) { gunAcilis = +k[k.length - 1][1]; gunTepe = Math.max(gunTepe, +k[k.length - 1][2]); istek(); } }).catch(function () {});
       fetch(adresler[i] + '/api/v3/klines?symbol=' + SYM + '&interval=1m&limit=90').then(function (r) {
         if (!r.ok) throw new Error(r.status); return r.json();
       }).then(function (k) {
+        // V7: Binance'ten gelen mumlar esas (donmus/eksik canli mumlarin yerine); canlidan yalniz daha yeni dakikalar eklenir
         var eski = mumlar; mumlar = [];
         k.forEach(function (x) { mumYaz(+x[0], +x[1], +x[2], +x[3], +x[4]); });
-        eski.forEach(function (x) { mumYaz(x.t, x.o, x.h, x.l, x.c); });
+        var sonT = mumlar.length ? mumlar[mumlar.length - 1].t : 0;
+        eski.forEach(function (x) { if (x.t > sonT) mumYaz(x.t, x.o, x.h, x.l, x.c); });
         if (!alis && mumlar.length) alis = mumlar[mumlar.length - 1].c;
-        ciz();
+        sonRest = Date.now(); window.__rest = (window.__rest || 0) + 1; olcek = null;
+        ciz(true);
       }).catch(function () { dene(i + 1); });
     };
     dene(0);
@@ -163,9 +170,12 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
     var s = SYM.toLowerCase();
     var adresler = ['wss://data-stream.binance.vision/stream?streams=', 'wss://stream.binance.com:9443/stream?streams='];
     var url = adresler[wsSira % adresler.length] + s + '@kline_1m/' + s + '@kline_1d/' + s + '@bookTicker/' + s + '@depth20@1000ms';
-    try { ws = new WebSocket(url); } catch (e) { tekrar(); return; }
-    ws.onopen = function () { bekle = 1000; };
+    var bu;
+    try { bu = ws = new WebSocket(url); } catch (e) { tekrar(); return; }
+    wsAcilis = Date.now();
+    ws.onopen = function () { if (bu !== ws) return; bekle = 1000; if (!ilkAcilis) gecmisYukle(); ilkAcilis = false; };   // kopup gelince aradaki mumlar
     ws.onmessage = function (ev) {
+      if (bu !== ws) return;
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       var d = m && m.data; if (!d) return;
       sonVeri = Date.now();
@@ -173,18 +183,49 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
       else if (d.bids) { defter = d.bids; }
       else if (d.e === 'kline' && d.k) { var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c); if (!alis) alis = +k.c; }
       else if (d.b !== undefined) { var b = parseFloat(d.b); if (b > 0) alis = b; }
-      ciz();
+      istek();
     };
-    ws.onclose = function () { tekrar(); };
-    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    ws.onclose = function () { if (bu === ws) tekrar(); };
+    ws.onerror = function () { try { bu.close(); } catch (e) {} };
   }
-  function tekrar() { wsSira++; setTimeout(baglan, bekle); bekle = Math.min(bekle * 2, 15000); }
-  setInterval(function () {
-    var acik = Date.now() - sonVeri < 5000;
+  var tekrarZaman = null;
+  function tekrar() { if (tekrarZaman) return; wsSira++; tekrarZaman = setTimeout(function () { tekrarZaman = null; baglan(); }, bekle); bekle = Math.min(bekle * 2, 15000); }
+  // V7: akis susarsa (yarim acik baglanti, Telegram kucultme, ag degisimi) kendisi yeniden baglanir ve mumlari Binance'ten tazeler
+  function yenile(neden) {
+    window.__yenile = (window.__yenile || []).concat([neden]);
+    var eski = ws; ws = null;
+    if (eski) { try { eski.onclose = eski.onmessage = eski.onerror = eski.onopen = null; eski.close(); } catch (e) {} }
+    if (tekrarZaman) { clearTimeout(tekrarZaman); tekrarZaman = null; }
+    bekle = 1000; ilkAcilis = true; wsSira++; baglan(); gecmisYukle();
+  }
+  function geriGeldi(neden) {
+    if (Date.now() - sonVeri > 2500) yenile(neden);
+    else if (Date.now() - sonRest > 3000) gecmisYukle();   // akis surse de arada kacan mum olabilir
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') geriGeldi('gorunur'); });
+  window.addEventListener('online', function () { yenile('ag'); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) geriGeldi('pageshow'); });
+  function bekci() {
+    var simdi = Date.now(), acik = simdi - sonVeri < 5000;
     $('baglanti').className = 'canli ' + (acik ? 'acik' : 'kapali');
     $('baglantiYazi').textContent = acik ? 'CANLI' : 'BAĞLANIYOR';
+    var bayat = sonVeri > 0 && !acik;
+    document.body.classList.toggle('bayat', bayat);
+    $('eskiVeri').className = 'eskiVeri' + (bayat ? ' ac' : '');
+    if (SYM && simdi - Math.max(sonVeri, wsAcilis) > 6000) yenile('sessiz');   // 6 sn hic veri yok (derinlik her saniye gelir)
+    else if (SYM && mumlar.length && simdi - sonRest > 30000 && mumlar[mumlar.length - 1].t < Math.floor(simdi / 60000) * 60000 - 60000) gecmisYukle();   // dakika atlandiysa
     sureYaz();
-  }, 1000);
+  }
+  setInterval(bekci, 1000);
+  window.__veri = function () { return { mumlar: mumlar.slice(-8), alis: alis, sonVeri: sonVeri }; };   // test icin (salt okuma)
+  // V7: cizim en fazla ~2,5 kez/sn (her fiyat degisiminde degil): rakamlar ve cizgiler zıplamasın
+  var CIZ_ARA = 400, sonCiz = 0, cizZaman = null;
+  function istek() {
+    if (cizZaman) return;
+    var kalan = CIZ_ARA - (Date.now() - sonCiz);
+    if (kalan <= 0) { ciz(); return; }
+    cizZaman = setTimeout(function () { cizZaman = null; ciz(); }, kalan);
+  }
   function sureYaz() {
     if (!(T0 > 0)) { $('sure').textContent = '-'; return; }
     var s = Math.max(0, Math.floor((Date.now() - T0) / 1000)), g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60);
@@ -212,8 +253,10 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
   }
 
   // ---- cizim ----
-  var cv = $('cv'), cx = cv.getContext('2d');
-  function ciz() {
+  var cv = $('cv'), cx = cv.getContext('2d'), olcek = null;
+  function ciz(olcekYenile) {
+    sonCiz = Date.now(); window.__ciz = (window.__ciz || 0) + 1;
+    if (olcekYenile) olcek = null;
     var b = alis;
     if (b > 0 && M > 0 && Q > 0) {
       var pnl = (b - M) * Q - b * Q * 0.001, yz = pnl / (M * Q) * 100, renk = pnl >= 0 ? YESIL : KIRMIZI;
@@ -222,8 +265,9 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
       $('elde').textContent = tr(b * Q * 0.999, b * Q >= 1000 ? 0 : 2) + ' $';
       var hedefFiyat = HT === 'iz' ? IZ : H;
       if (hedefFiyat > 0) {
-        if (HT === 'iz') $('kalan').textContent = '−%' + tr(Math.max(0, (1 - hedefFiyat / b) * 100), 2);
-        else $('kalan').textContent = b >= hedefFiyat ? 'Hedefte' : '+%' + tr((hedefFiyat / b - 1) * 100, 2);
+        var kx = HT === 'iz' ? Math.max(0, (1 - hedefFiyat / b) * 100) : (hedefFiyat / b - 1) * 100, kd = kx >= 10 ? 1 : 2;   // V7: '+%10,…' kesilmesin
+        if (HT === 'iz') $('kalan').textContent = '−%' + tr(kx, kd);
+        else $('kalan').textContent = b >= hedefFiyat ? 'Hedefte' : '+%' + tr(kx, kd);
       } else $('kalan').textContent = '-';
       $('evet').disabled = false;
     }
@@ -249,7 +293,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
     var w = cv.clientWidth, h = cv.clientHeight, r = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
     cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
-    var sag = 92, ust = 10, alt = 10, alan = w - sag - 8, adim = 9, n = Math.max(10, Math.floor(alan / adim));
+    var sag = 92, ust = 22, alt = 10, alan = w - sag - 8, adim = 9, n = Math.max(10, Math.floor(alan / adim));
     var gor = mumlar.slice(-n), stTum = supertrend(mumlar), stGor = stTum.slice(-gor.length);
     window.__st = stTum;
     if (!gor.length) { cx.fillStyle = '#8793a2'; cx.font = '13px system-ui'; cx.fillText('Grafik yükleniyor…', 12, h / 2); return; }
@@ -258,9 +302,13 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
     var tepeI = 0, dipI = 0;
     gor.forEach(function (m, i) { if (m.h > gor[tepeI].h) tepeI = i; if (m.l < gor[dipI].l) dipI = i; });
     window.__tepeDip = [gor[tepeI].h, gor[dipI].l];
-    stGor.forEach(function (x) { if (x) { lo = Math.min(lo, x.v); hi = Math.max(hi, x.v); } });
     if (b > 0) { lo = Math.min(lo, b); hi = Math.max(hi, b); }
-    var pay = (hi - lo) * 0.10 || hi * 0.01; lo -= pay; hi += pay;
+    // Supertrend olcege girmez (eskiden uzak Supertrend mumlari alta sikistiriyordu); olcek, fiyat kenara gelmedikce sabit
+    var gerek = hi - lo || hi * 0.01;
+    if (!olcek || olcek.n !== gor.length || olcek.w !== w || olcek.h !== h || lo < olcek.lo || hi > olcek.hi || gerek < (olcek.hi - olcek.lo) * 0.55) {
+      var pay = gerek * 0.12; olcek = { lo: lo - pay, hi: hi + pay, n: gor.length, w: w, h: h }; window.__olcekSay = (window.__olcekSay || 0) + 1;
+    }
+    lo = olcek.lo; hi = olcek.hi;
     window.__aralik = [lo, hi];
     var icinde = function (v) { return v > 0 && v >= lo && v <= hi; };
     var y = function (v) { return ust + (hi - v) / (hi - lo) * (h - ust - alt); };
@@ -270,6 +318,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
       var y1 = y(Math.max(m.o, m.c)), y2 = y(Math.min(m.o, m.c)); cx.fillRect(x, y1, 7, Math.max(1.5, y2 - y1));
     });
     // Supertrend: yükselişte yeşil (fiyatın altında), düşüşte kırmızı (üstünde); yön değişince yeni parça
+    cx.save(); cx.beginPath(); cx.rect(0, ust - 4, w - sag, h - ust - alt + 8); cx.clip();
     cx.lineWidth = 1.5;
     for (var si = 0; si < stGor.length; si++) {
       var a = stGor[si]; if (!a) continue;
@@ -278,6 +327,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
       if (p0 && p0.t === a.t) { cx.moveTo(xa - adim + 7, y(p0.v)); cx.lineTo(xa, ya); } else cx.moveTo(xa, ya);
       cx.lineTo(xa + 7, ya); cx.stroke();
     }
+    cx.restore();
     var stSon = stGor.length ? stGor[stGor.length - 1] : null;
     if (stSon) {
       cx.font = '11px system-ui'; cx.textAlign = 'left'; cx.fillStyle = stSon.t === 1 ? YESIL : KIRMIZI;
@@ -327,7 +377,7 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
   function boyut() {
     var tg = TG(), hh = (tg && tg.viewportStableHeight) || window.innerHeight;
     if (hh > 200) document.body.style.height = hh + 'px';
-    ciz();
+    ciz(true);
   }
   window.addEventListener('resize', boyut);
 
