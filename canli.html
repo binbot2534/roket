@@ -116,6 +116,8 @@ body.bayat canvas{opacity:.45}
 <script>
 (function () {
   'use strict';
+  // V15 (13.12: olcum 'sayfa 10,4 (baglanti 10,4)': GitHub'a ulasmak 10 sn): sayfa sw.js ile telefonda saklanir, sonraki acilislar
+  //   GitHub'i beklemez; sure satiri GitHub suresini adres (DNS) / baglanti / sifreleme / sunucu diye ayirir.
   // V14 (kullanici 13.12: acilis 10+ sn, Telegram yukleme ekraninda bekliyordu): Telegram dosyasi (telegram.org) artik sayfa
   //   YUKLENDIKTEN sonra arkadan iner; Telegram yukleme ekranini sayfa yuklenince kaldirir, o dosyayi beklemez. Acilista 20 sn
   //   sure satiri (dokunus -> sayfa, baglanti/indirme, Telegram dosyasi, grafik verisi, canli akis ve hangi Binance adresi).
@@ -145,6 +147,22 @@ body.bayat canvas{opacity:.45}
     sc.onerror = function () { OLC.tg = -1; tgBosalt(); olcYaz(); };
     document.head.appendChild(sc);
   }
+  // V15: sayfayi telefonda saklayan yardimci (sw.js, ayni GitHub klasorunde). Yoksa/desteklenmezse hicbir sey degismez.
+  //   Ilk acilista sayfa kendini de saklar (tarayici onbelleginden, ag beklemeden) -> ikinci acilis da hizli.
+  function swKur() {
+    try {
+      if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+      navigator.serviceWorker.register('sw.js').then(function () {
+        window.__sw = 'kuruldu';
+        if (!window.caches) return;
+        var a = location.origin + location.pathname + '?v=' + (new URLSearchParams(location.search).get('v') || '');
+        caches.open('canli-sayfa-1').then(function (d) { return d.match(a).then(function (m) { if (!m) return d.add(new Request(a, { cache: 'force-cache' })); }); })
+          .then(function () { window.__swSakla = 'tamam'; }, function () { window.__swSakla = 'olmadi'; });
+      }, function () { window.__sw = 'yok'; });
+    } catch (e) {}
+  }
+  if (document.readyState === 'complete') setTimeout(swKur, 0);
+  else window.addEventListener('load', function () { setTimeout(swKur, 0); });
   if (document.readyState === 'complete') setTimeout(tgYukle, 0);
   else window.addEventListener('load', function () { OLC.yuk = simdiMs(); setTimeout(tgYukle, 0); });
 
@@ -834,7 +852,21 @@ body.bayat canvas{opacity:.45}
         var gec = performance.timeOrigin - ad * 1000; if (gec > -2000 && gec < 120000) p.push('dokunuş→sayfa açılışı ~' + snx(gec));
       }
       var n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-      if (n && n.responseEnd > 0) p.push('sayfa ' + snx(n.responseEnd) + ' (bağlantı ' + snx(n.responseStart - n.startTime) + ', indirme ' + snx(n.responseEnd - n.responseStart) + ')');
+      if (n && n.responseEnd > 0) {
+        var tel = false;
+        try { (n.serverTiming || []).forEach(function (x) { if (x.name === 'kaynak' && x.description === 'telefon') tel = true; }); } catch (e) {}
+        if (!tel && n.workerStart > 0 && n.responseStart - n.workerStart < 300) tel = true;
+        if (tel) p.push('sayfa ' + snx(n.responseEnd) + ' (telefondaki kopyadan)');
+        else {
+          var q = [], fs = n.fetchStart || 0, ds = n.domainLookupStart || fs, de = n.domainLookupEnd || ds, cs = n.connectStart || de, ce = n.connectEnd || cs,
+              ss = n.secureConnectionStart > 0 ? n.secureConnectionStart : ce, rq = n.requestStart || ce;
+          if (n.redirectEnd > 0) q.push('yönlendirme ' + snx(n.redirectEnd - n.redirectStart));
+          if (ds - fs >= 50) q.push('öncesi ' + snx(ds - fs));
+          q.push('adres ' + snx(de - ds)); q.push('bağlantı ' + snx(ss - cs)); q.push('şifreleme ' + snx(ce - ss));
+          q.push('sunucu ' + snx(n.responseStart - rq)); q.push('indirme ' + snx(n.responseEnd - n.responseStart));
+          p.push('sayfa ' + snx(n.responseEnd) + ' (GitHub: ' + q.join(', ') + ')');
+        }
+      }
     } catch (e) {}
     if (OLC.yuk) p.push('yüklendi ' + snx(OLC.yuk));
     if (OLC.tg != null) p.push(OLC.tg < 0 ? 'Telegram dosyası inmedi' : 'Telegram dosyası ' + snx(OLC.tg));
