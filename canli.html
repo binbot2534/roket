@@ -71,8 +71,6 @@ body.bayat canvas{opacity:.45}
 .karSatir button.ke.geri b{color:var(--turuncu)}
 .karSatir button.pm{flex:none;width:44px;font-size:20px;color:var(--turuncu)}
 .karSatir button.bekle{border-color:var(--turuncu)}
-.olcum{display:none;position:absolute;left:6px;right:6px;bottom:6px;padding:4px 8px;border-radius:8px;background:rgba(11,15,20,.88);border:1px solid #26303b;font-size:11px;line-height:1.35;color:var(--soluk);z-index:2;pointer-events:none}
-.olcum.ac{display:block}
 .karSatir button.sec{background:var(--yesil);border-color:var(--yesil);color:#0b0f14}
 .karSatir button:active{opacity:.75}
 .karSatir button:disabled{opacity:.45}
@@ -95,7 +93,7 @@ body.bayat canvas{opacity:.45}
     <div class="alt sayi" id="ozet"></div>
   </section>
   <div class="sekme" id="sekme" role="tablist" aria-label="Mum aralığı"><button data-a="1" class="sec">1dk</button><button data-a="3">3dk</button><button data-a="15">15dk</button><button data-a="60">1sa</button><button data-a="1440">1g</button></div>
-  <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı mum grafiği"></canvas><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div><div class="olcum" id="olcum" aria-live="polite"></div></div>
+  <div class="grafik"><canvas id="cv" role="img" aria-label="Canlı mum grafiği"></canvas><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
   <div class="karSatir" id="karSatir" role="group" aria-label="Kâr hedefi"><button type="button" class="ke" id="karEt">Kâr<b id="karSu">-</b></button></div>
   <div class="dortlu">
     <div class="mini"><div class="e" id="m1e">Hedefe</div><div class="d sayi" id="kalan">-</div></div>
@@ -116,13 +114,12 @@ body.bayat canvas{opacity:.45}
 <script>
 (function () {
   'use strict';
+  // V16 (kullanici 13.12 17:36): acilistaki ⏱ sure satiri kaldirildi (mumlarin ustunu kapatiyordu; olcum isini gordu).
   // V15 (13.12: olcum 'sayfa 10,4 (baglanti 10,4)': GitHub'a ulasmak 10 sn): sayfa sw.js ile telefonda saklanir, sonraki acilislar
   //   GitHub'i beklemez; sure satiri GitHub suresini adres (DNS) / baglanti / sifreleme / sunucu diye ayirir.
   // V14 (kullanici 13.12: acilis 10+ sn, Telegram yukleme ekraninda bekliyordu): Telegram dosyasi (telegram.org) artik sayfa
   //   YUKLENDIKTEN sonra arkadan iner; Telegram yukleme ekranini sayfa yuklenince kaldirir, o dosyayi beklemez. Acilista 20 sn
   //   sure satiri (dokunus -> sayfa, baglanti/indirme, Telegram dosyasi, grafik verisi, canli akis ve hangi Binance adresi).
-  var OLC = { bas: (window.performance && performance.now) ? performance.now() : 0 };
-  var simdiMs = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
   var TG = function () { return window.Telegram && window.Telegram.WebApp; };
   var tgHazir = function () {
     var tg = TG();
@@ -140,11 +137,11 @@ body.bayat canvas{opacity:.45}
   }
   function tgYukle() {
     if (tgYuklendi) return; tgYuklendi = true;
-    if (TG()) { OLC.tg = simdiMs(); tgHazir(); tgBosalt(); olcYaz(); return; }
-    var t0 = simdiMs(), sc = document.createElement('script');
+    if (TG()) { tgHazir(); tgBosalt(); return; }
+    var sc = document.createElement('script');
     sc.src = 'https://telegram.org/js/telegram-web-app.js'; sc.async = true;
-    sc.onload = function () { OLC.tg = simdiMs() - t0; tgHazir(); tgBosalt(); olcYaz(); };
-    sc.onerror = function () { OLC.tg = -1; tgBosalt(); olcYaz(); };
+    sc.onload = function () { tgHazir(); tgBosalt(); };
+    sc.onerror = function () { tgBosalt(); };
     document.head.appendChild(sc);
   }
   // V15: sayfayi telefonda saklayan yardimci (sw.js, ayni GitHub klasorunde). Yoksa/desteklenmezse hicbir sey degismez.
@@ -164,7 +161,7 @@ body.bayat canvas{opacity:.45}
   if (document.readyState === 'complete') setTimeout(swKur, 0);
   else window.addEventListener('load', function () { setTimeout(swKur, 0); });
   if (document.readyState === 'complete') setTimeout(tgYukle, 0);
-  else window.addEventListener('load', function () { OLC.yuk = simdiMs(); setTimeout(tgYukle, 0); });
+  else window.addEventListener('load', function () { setTimeout(tgYukle, 0); });
 
   // ---- botun verdigi bilgi (linkin # kismi; sunucuya gitmez) ----
   var P = {};
@@ -379,7 +376,6 @@ body.bayat canvas{opacity:.45}
   // V14: iki Binance adresine AYNI ANDA istek; hangisi once cevap verirse o kullanilir (biri yavassa digerini beklemez)
   var REST_ADR = ['https://data-api.binance.vision', 'https://api.binance.com'];
   var WS_ADR = ['wss://data-stream.binance.vision/stream?streams=', 'wss://stream.binance.com:9443/stream?streams='];
-  function kisaAdr(a) { return a.indexOf('vision') >= 0 ? 'binance.vision' : 'binance.com'; }
   function ikiAdres(yol, isle) {
     var bitti = false;
     REST_ADR.forEach(function (a) {
@@ -410,7 +406,6 @@ body.bayat canvas{opacity:.45}
       eski.forEach(function (x) { if (x.t > sonT) mumYaz(x.t, x.o, x.h, x.l, x.c, x.v); });
       if (!alis && m1.length) alis = m1[m1.length - 1].c;
       sonRest = Date.now(); window.__rest = (window.__rest || 0) + 1; olcek = null;
-      if (!OLC.rest) { OLC.rest = simdiMs(); OLC.restA = kisaAdr(a); olcYaz(); }
       ciz(true);
     });
   }
@@ -446,7 +441,6 @@ body.bayat canvas{opacity:.45}
         if (!kazanan) {
           kazanan = w; ws = w; bunlar.forEach(function (o) { if (o !== w) wsKapat(o); }); wsAday = [w];
           bekle = 1000; if (!ilkAcilis) gecmisYukle(); ilkAcilis = false;   // kopup gelince aradaki mumlar
-          if (!OLC.ws) { OLC.ws = simdiMs(); OLC.wsA = kisaAdr(adr); olcYaz(); }
         }
         if (w === ws) wsMesaj(ev);
       };
@@ -840,45 +834,7 @@ body.bayat canvas{opacity:.45}
     hata('Satış isteği gönderilemedi: bu ekran alttaki "📈 Canlı" klavye düğmesinden açılmalı. Hemen satmak için sohbete "sat ' + COIN.toLowerCase() + '" yaz.');
   }
 
-  // ---- V14 acilis sure satiri (20 sn) ----
-  var olcBitti = false;
-  function snx(ms) { return tr(Math.max(0, ms) / 1000, 1); }
-  function olcYaz() {
-    var el = $('olcum'); if (!el || olcBitti) return;
-    var p = [];
-    try {
-      var tg = TG(), ad = tg && tg.initDataUnsafe ? +tg.initDataUnsafe.auth_date : 0;
-      if (ad > 0 && window.performance && performance.timeOrigin) {
-        var gec = performance.timeOrigin - ad * 1000; if (gec > -2000 && gec < 120000) p.push('dokunuş→sayfa açılışı ~' + snx(gec));
-      }
-      var n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-      if (n && n.responseEnd > 0) {
-        var tel = false;
-        try { (n.serverTiming || []).forEach(function (x) { if (x.name === 'kaynak' && x.description === 'telefon') tel = true; }); } catch (e) {}
-        if (!tel && n.workerStart > 0 && n.responseStart - n.workerStart < 300) tel = true;
-        if (tel) p.push('sayfa ' + snx(n.responseEnd) + ' (telefondaki kopyadan)');
-        else {
-          var q = [], fs = n.fetchStart || 0, ds = n.domainLookupStart || fs, de = n.domainLookupEnd || ds, cs = n.connectStart || de, ce = n.connectEnd || cs,
-              ss = n.secureConnectionStart > 0 ? n.secureConnectionStart : ce, rq = n.requestStart || ce;
-          if (n.redirectEnd > 0) q.push('yönlendirme ' + snx(n.redirectEnd - n.redirectStart));
-          if (ds - fs >= 50) q.push('öncesi ' + snx(ds - fs));
-          q.push('adres ' + snx(de - ds)); q.push('bağlantı ' + snx(ss - cs)); q.push('şifreleme ' + snx(ce - ss));
-          q.push('sunucu ' + snx(n.responseStart - rq)); q.push('indirme ' + snx(n.responseEnd - n.responseStart));
-          p.push('sayfa ' + snx(n.responseEnd) + ' (GitHub: ' + q.join(', ') + ')');
-        }
-      }
-    } catch (e) {}
-    if (OLC.yuk) p.push('yüklendi ' + snx(OLC.yuk));
-    if (OLC.tg != null) p.push(OLC.tg < 0 ? 'Telegram dosyası inmedi' : 'Telegram dosyası ' + snx(OLC.tg));
-    if (OLC.rest) p.push('grafik ' + snx(OLC.rest) + ' (' + OLC.restA + ')');
-    if (OLC.ws) p.push('canlı ' + snx(OLC.ws) + ' (' + OLC.wsA + ')');
-    el.textContent = '⏱ Açılış (sn): ' + p.join(' · ');
-    window.__olcum = el.textContent;
-    el.className = 'olcum ac';
-  }
-  setTimeout(function () { olcBitti = true; var el = $('olcum'); if (el) el.className = 'olcum'; }, 20000);
-
-  gecmisYukle(); baglan(); sureYaz(); boyut(); olcYaz();
+  gecmisYukle(); baglan(); sureYaz(); boyut();
 })();
 </script>
 </body>
