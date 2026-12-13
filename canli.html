@@ -74,6 +74,27 @@ body.bayat canvas{opacity:.45}
 .karSatir button.sec{background:var(--yesil);border-color:var(--yesil);color:#0b0f14}
 .karSatir button:active{opacity:.75}
 .karSatir button:disabled{opacity:.45}
+/* V17: 🚀 Canlı liste (md=ls) */
+body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.liste>.perde{display:none!important}
+.ls{display:flex;flex-direction:column;padding:6px 0 16px;flex:none}
+.lsUst{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px 10px}
+.lsUst b{display:block;font-size:20px;line-height:1.2}
+.lsUst span.alt{font-size:12px;color:var(--soluk)}
+.lsBaslik,.lsSatir{display:grid;grid-template-columns:minmax(0,1fr) auto 106px;gap:12px;align-items:center;padding:0 16px}
+.lsBaslik{font-size:12px;color:var(--soluk);padding-bottom:6px;border-bottom:1px solid var(--cizgi)}
+.lsBaslik span+span{text-align:right}
+.lsSatir{padding-top:11px;padding-bottom:11px;border-bottom:1px solid #141c26}
+.lsSol{min-width:0}
+.lsAd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsAd b{font-size:17px;letter-spacing:.01em}
+.lsAd span{font-size:12px;color:var(--soluk);margin-left:3px}
+.lsHac{font-size:12.5px;color:var(--soluk);margin-top:3px}
+.lsFiyat{font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
+.lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
+.lsYuzde.eksi{background:var(--kirmizi)}
+.lsYuzde:active{opacity:.8}
+.lsNot{padding:12px 16px 0;font-size:12px;color:var(--soluk);line-height:1.45}
+.lsNot.uyari{color:#ffd7d9}
 </style>
 </head>
 <body>
@@ -114,6 +135,9 @@ body.bayat canvas{opacity:.45}
 <script>
 (function () {
   'use strict';
+  // V17 (kullanici 13.12 21:15): 🚀 Canlı liste modu (md=ls; alt klavyede Komutlar'in solu): Binance'te UTC 00'a gore en cok
+  //   yukselen ilk 10, %'ye basinca ayni pencerede o coinin al ekrani. Al ve pozisyon ekranlari DEGISMEDI (yalniz listeden
+  //   acilan al ekraninda Telegram'in ← dugmesi listeye doner). Ayrintisi asagida 'CANLI LISTE' bolumunde.
   // V16 (kullanici 13.12 17:36): acilistaki ⏱ sure satiri kaldirildi (mumlarin ustunu kapatiyordu; olcum isini gordu).
   // V15 (13.12: olcum 'sayfa 10,4 (baglanti 10,4)': GitHub'a ulasmak 10 sn): sayfa sw.js ile telefonda saklanir, sonraki acilislar
   //   GitHub'i beklemez; sure satiri GitHub suresini adres (DNS) / baglanti / sifreleme / sunucu diye ayirir.
@@ -123,10 +147,25 @@ body.bayat canvas{opacity:.45}
   var TG = function () { return window.Telegram && window.Telegram.WebApp; };
   var tgHazir = function () {
     var tg = TG();
-    try { if (tg && tg.onEvent) { tg.onEvent('viewportChanged', function () { boyut(); }); tg.onEvent('activated', function () { geriGeldi('activated'); }); } } catch (e) {}
+    try { if (tg && tg.onEvent) { tg.onEvent('viewportChanged', function () { boyut(); }); tg.onEvent('activated', function () { geriGeldi('activated'); });
+      if (LISTE) tg.onEvent('deactivated', function () { if (listeDurdur) listeDurdur(); }); } } catch (e) {}   // V17: liste kucultulunce durur
     boyut();
     try { if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0b0f14'); if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0f14'); } } catch (e) {}
+    geriDugmeKur(tg);   // V17
   };
+  // V17: listeden acilan al ekraninda Telegram'in ust ← dugmesi (ve telefonun geri tusu) listeye dondurur; listede gizli.
+  function geriDugmeKur(tg) {
+    try {
+      if (!tg || !tg.BackButton) return;
+      if (LISTE_DONUS) { tg.BackButton.onClick(listeyeDon); tg.BackButton.show(); }
+      else if (LISTE) tg.BackButton.hide();
+    } catch (e) {}
+  }
+  function listeyeDon() {
+    if (window.__donuyor) return; window.__donuyor = 1;
+    try { history.replaceState(null, '', location.pathname + location.search + LISTE_DONUS); } catch (e) { location.hash = LISTE_DONUS; }
+    location.reload();
+  }
   var tgYuklendi = false, tgBitti = false, tgSira = [];
   function tgBosalt() { tgBitti = true; var l = tgSira; tgSira = []; l.forEach(function (f) { try { f(); } catch (e) {} }); }
   function tgIle(fn) {   // Telegram dosyasi daha inmeden dokunulursa istek bekler, inince (en gec 4 sn) gider
@@ -216,6 +255,12 @@ body.bayat canvas{opacity:.45}
   }
   function yz(x, d) { return (x >= 0 ? '+%' : '−%') + tr(x, d == null ? 2 : d); }
   function hata(m, bilgi) { var h = $('hata'); h.textContent = m; h.className = 'hata' + (bilgi ? ' bilgi' : ''); h.style.display = 'block'; }
+  // V17: liste modu ayri calisir; al/pozisyon kodunun hicbir satiri liste modunda calismaz (asagidaki 'return').
+  var LISTE = String(P.md || '') === 'ls', LISTE_HASH = LISTE ? (location.hash || '') : '', listeTazele = null, listeDurdur = null;
+  var LISTE_DONUS = '';   // listeden acilan al ekrani: kod 'l' + 14 hane ve ayni pencerede liste adresi saklı
+  if (AL && /^l[0-9a-f]{14}$/.test(NONCE)) { try { LISTE_DONUS = sessionStorage.getItem('canli_liste') || ''; } catch (e) {} }
+  if (LISTE_DONUS && LISTE_DONUS.charAt(0) !== '#') LISTE_DONUS = '';
+  if (LISTE) { listeModu(); return; }
   $('coin').textContent = COIN || '-';
   if (AL) {
     if (!SYM) hata('Coin bilgisi eksik. Radar bildirimindeki 📈 Canlı düğmesinden aç.');
@@ -463,6 +508,7 @@ body.bayat canvas{opacity:.45}
     bekle = 1000; ilkAcilis = true; baglan(); gecmisYukle();
   }
   function geriGeldi(neden) {
+    if (LISTE) { if (listeTazele) listeTazele(neden); return; }   // V17
     if (Date.now() - sonVeri > 2500) yenile(neden);
     else if (Date.now() - sonRest > 3000) gecmisYukle();   // akis surse de arada kacan mum olabilir
   }
@@ -750,6 +796,7 @@ body.bayat canvas{opacity:.45}
   function boyut() {
     var tg = TG(), hh = (tg && tg.viewportStableHeight) || window.innerHeight;
     if (hh > 200) document.body.style.height = hh + 'px';
+    if (LISTE) return;   // V17: listede grafik yok
     ciz(true);
   }
   window.addEventListener('resize', boyut);
@@ -759,7 +806,7 @@ body.bayat canvas{opacity:.45}
   function alDurum() {
     if (!AL) return;
     var d = $('satDugme');
-    if (Z > 0 && Date.now() - Z > AL_OMUR) { d.disabled = true; d.textContent = 'Ekran 30 dk\'dan eski · bildirimdeki 📈 Canlı\'ya yeniden bas'; return; }
+    if (Z > 0 && Date.now() - Z > AL_OMUR) { d.disabled = true; d.textContent = LISTE_DONUS ? 'Ekran 30 dk\'dan eski · ← ile listeye dön, yeniden seç' : 'Ekran 30 dk\'dan eski · bildirimdeki 📈 Canlı\'ya yeniden bas'; return; }
     if (!NONCE || !BOT) { d.disabled = true; d.textContent = 'Alım için sohbete "' + COIN.toLowerCase() + ' al" yaz'; return; }
     if (alGonderildi && Date.now() - alGonderildi < 15000) { d.disabled = true; d.textContent = 'Alım isteği gönderildi…'; return; }
     d.disabled = false; d.textContent = 'Al · en iyi satış fiyatından';
@@ -832,6 +879,270 @@ body.bayat canvas{opacity:.45}
       try { tg.sendData(veri); return; } catch (e) {}
     }
     hata('Satış isteği gönderilemedi: bu ekran alttaki "📈 Canlı" klavye düğmesinden açılmalı. Hemen satmak için sohbete "sat ' + COIN.toLowerCase() + '" yaz.');
+  }
+
+  // ================= V17 CANLI LISTE (kullanici 13.12 21:15) =================
+  // Alt klavyedeki '🚀 Canlı' (md=ls): Binance uygulamasindaki yukselenler listesi gibi, UTC 00'a gore en cok yukselen ilk 10
+  // USDT coini: coin, 24 sa hacim (Binance'teki gibi), anlik fiyat, % dugmesi. Liste: Binance'te islem goren USDT ciftleri; stabil
+  // coinler haric, radarda hisse kapaliysa hisseler haric (bot 'sx' / 'hx' ile verir). Acilis: gunun ilk islemi (1 gunluk mumun
+  // acilisi; al ekranindaki 'Bugun (UTC 00)' ile ayni). Fiyatlar ~1 sn'de bir, hacim 3 sn'de bir dogrudan Binance'ten.
+  // %'ye basinca AYNI pencerede o coinin al ekrani acilir: adresin # kismi al moduna cevrilir, sayfa yeniden yuklenir (sw.js
+  // kopyasindan) -> radar bildirimindeki 📈 Canlı ile birebir ayni ekran ve ayni Al yolu. Al kodu: listeye ait kod (bot verir)
+  // + bu ekran icin rastgele 6 hane (bot tek kullanimlik sayar). Parmak ekrandayken satirlar yer degistirmez (yanlis coine basilmasin).
+  function listeModu() {
+    var LK = String(P.n || '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 8);
+    var STAB = {}, HX = {};
+    String(P.sx || 'USDC.FDUSD.TUSD.USD1.USDP.DAI.EUR.EURI.BUSD.AEUR.XUSD.USDE.BFUSD.RLUSD.PAXG').split('.').forEach(function (x) { if (x) STAB[x.toUpperCase()] = 1; });
+    String(P.hx || '').split('.').forEach(function (x) { if (x) HX[x.toUpperCase()] = 1; });
+    try { sessionStorage.setItem('canli_liste', LISTE_HASH); } catch (e) {}
+    document.title = 'Yükselenler';
+    document.body.classList.add('liste');
+    var kok = document.createElement('div'); kok.className = 'ls'; kok.id = 'ls';
+    kok.innerHTML = '<div class="lsUst"><div><b>🚀 Yükselenler</b><span class="alt">Bugün (UTC 00) · ilk 10</span></div>'
+      + '<div class="canli kapali" id="lsBag"><span class="nokta" aria-hidden="true"></span><span id="lsBagYazi">BAĞLANIYOR</span></div></div>'
+      + '<div class="lsBaslik"><span>Coin / 24s hacim</span><span>Son fiyat</span><span>Değişim</span></div>'
+      + '<div id="lsSatirlar"></div><div class="lsNot" id="lsNot">Yükleniyor…</div>'
+      + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>';
+    document.body.appendChild(kok);
+    var satirlar = $('lsSatirlar'), SAT = [];
+    for (var i = 0; i < 10; i++) {
+      var d = document.createElement('div'); d.className = 'lsSatir'; d.style.display = 'none';
+      d.innerHTML = '<div class="lsSol"><div class="lsAd"><b></b><span>/USDT</span></div><div class="lsHac sayi"></div></div>'
+        + '<div class="lsFiyat sayi"></div><button type="button" class="lsYuzde sayi"></button>';
+      satirlar.appendChild(d);
+      SAT.push({ el: d, ad: d.querySelector('b'), hac: d.querySelector('.lsHac'), fiyat: d.querySelector('.lsFiyat'), yz: d.querySelector('.lsYuzde'), s: '' });
+    }
+    function lnot(m, uyari) { var n = $('lsNot'); n.textContent = m; n.className = 'lsNot' + (uyari ? ' uyari' : ''); n.style.display = m ? '' : 'none'; }
+
+    // ---- Binance istekleri ----
+    var REST = ['https://data-api.binance.vision', 'https://api.binance.com'], tercih = 0;
+    function getir(adr, yol, ms) {
+      var ab = window.AbortController ? new AbortController() : null;
+      var zt = setTimeout(function () { try { if (ab) ab.abort(); } catch (e) {} }, ms || 8000);
+      return fetch(adr + yol, ab ? { signal: ab.signal } : undefined).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (j) { clearTimeout(zt); return j; }, function (e) { clearTimeout(zt); throw e; });
+    }
+    function yaris(yol, ms) {   // iki adres ayni anda, ilk gelen (seyrek ve buyuk istekler)
+      return new Promise(function (coz, red) {
+        var kalan = REST.length, bitti = false;
+        REST.forEach(function (a, i) {
+          getir(a, yol, ms).then(function (j) { if (!bitti) { bitti = true; tercih = i; coz(j); } }, function (e) { if (--kalan === 0 && !bitti) red(e); });
+        });
+      });
+    }
+    function sirayla(yol, ms) {   // sik istekler: once son calisan adres, olmazsa oteki
+      var i0 = tercih;
+      return getir(REST[i0], yol, ms).catch(function () { var i1 = 1 - i0; return getir(REST[i1], yol, ms).then(function (j) { tercih = i1; return j; }); });
+    }
+    function oku(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+    function yaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function gunMs() { return Math.floor(Date.now() / 86400000) * 86400000; }
+
+    // ---- veri ----
+    var EV = null, evrenZaman = 0;   // SYM -> {c: coin, tk: fiyat adimi, d: ondalik}
+    var GUN = gunMs(), AC = {}, DOG = {}, FY = {}, HC = {}, UST = [], sonFiyat = 0;
+    function evrenKur(L) {
+      var e = {};
+      L.forEach(function (x) { var tk = parseFloat(x[2]) || 0; e[x[0]] = { c: String(x[1]), tk: tk, d: tk > 0 ? Math.max(0, Math.min(10, Math.round(-Math.log10(tk)))) : 6 }; });
+      EV = e;
+    }
+    var _ev = oku('canli_evren');   // telefonda saklanan liste (ilk acilis hizli); 30 dk'dan eskiyse arkada yenilenir
+    if (_ev && _ev.l && _ev.l.length >= 50 && Date.now() - (+_ev.t || 0) < 86400000) { evrenKur(_ev.l); evrenZaman = +_ev.t || 0; }
+    var _ac = oku('canli_acilis');
+    if (_ac && _ac.g === GUN && _ac.a) { AC = _ac.a; DOG = _ac.d || {}; }
+    var evrenSuruyor = false, evrenDeneme = 0;
+    function evrenYukle() {
+      if (evrenSuruyor) return; evrenSuruyor = true; evrenDeneme = Date.now();
+      yaris('/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING&showPermissionSets=false', 20000).then(function (j) {
+        var L = [];
+        ((j && j.symbols) || []).forEach(function (s) {
+          if (!s || s.quoteAsset !== 'USDT' || s.status !== 'TRADING' || s.isSpotTradingAllowed === false || !s.symbol) return;
+          var tk = '';
+          (s.filters || []).forEach(function (f) { if (f && f.filterType === 'PRICE_FILTER') tk = f.tickSize; });
+          L.push([s.symbol, s.baseAsset, tk]);
+        });
+        if (L.length < 50) throw new Error('liste');
+        evrenKur(L); evrenZaman = Date.now(); yaz('canli_evren', { t: evrenZaman, l: L });
+        evrenSuruyor = false; acilisEksik(); sirala();
+      }).catch(function () {
+        evrenSuruyor = false;
+        if (!EV) { lnot('Binance\'e ulaşılamadı, yeniden deneniyor…', true); setTimeout(evrenYukle, 3000); }
+      });
+    }
+    var acKayitZaman = null;
+    function acKaydet() {
+      if (acKayitZaman) return;
+      acKayitZaman = setTimeout(function () { acKayitZaman = null; yaz('canli_acilis', { g: GUN, a: AC, d: DOG }); }, 1500);
+    }
+    // UTC 00 acilisi olmayan coinler (gunun ilk acilisinda hepsi): Binance tradingDay, 100'lu gruplar; gecersiz cift varsa grup bolunur
+    var acSuruyor = false, sonEksik = 0, BOZUK = {};
+    function acilisEksik() {
+      if (!EV || acSuruyor) return;
+      var L = Object.keys(EV).filter(function (s) { return !(AC[s] > 0) && !BOZUK[s]; });
+      sonEksik = Date.now();
+      if (!L.length) return;
+      acSuruyor = true;
+      var gun = GUN, isler = [];
+      function grup(g) {
+        return yaris('/api/v3/ticker/tradingDay?symbols=' + encodeURIComponent(JSON.stringify(g)) + '&timeZone=0&type=MINI', 15000).then(function (rows) {
+          if (gun !== GUN) return;
+          (Array.isArray(rows) ? rows : [rows]).forEach(function (r) {
+            if (!r || !r.symbol) return;
+            var o = +r.openPrice, n = r.count == null ? 1 : +r.count;
+            if (Math.abs(+r.openTime - gun) < 120000 && o > 0 && n > 0) {   // bugun islem gormemis coinin acilisi henuz yok
+              AC[r.symbol] = o; if (!(FY[r.symbol] > 0) && +r.lastPrice > 0) FY[r.symbol] = +r.lastPrice;
+            }
+          });
+        }, function (e) {
+          if (String(e && e.message) !== '400') return;   // ag hatasi: 5 dk sonra yeniden
+          if (g.length === 1) { BOZUK[g[0]] = 1; return; }
+          var y = Math.ceil(g.length / 2);
+          return Promise.all([grup(g.slice(0, y)), grup(g.slice(y))]);
+        });
+      }
+      for (var i = 0; i < L.length; i += 100) isler.push(grup(L.slice(i, i + 100)));
+      Promise.all(isler).then(function () { acSuruyor = false; acKaydet(); sirala(); }, function () { acSuruyor = false; });
+    }
+    // ilk 15'teki coinlerin acilisi 1 gunluk mumdan kesinlesir (Binance'in resmi acilisi = gunun ilk islemi; al ekraniyla ayni)
+    var dogSuruyor = {}, dogDeneme = {};
+    function dogrula(s) {
+      if (DOG[s] || dogSuruyor[s] || Date.now() - (dogDeneme[s] || 0) < 60000) return;
+      dogSuruyor[s] = 1; dogDeneme[s] = Date.now();
+      var gun = GUN;
+      sirayla('/api/v3/klines?symbol=' + encodeURIComponent(s) + '&interval=1d&limit=1', 8000).then(function (k) {
+        if (gun !== GUN) return;
+        var x = k && k[k.length - 1];
+        if (x && +x[0] === gun && +x[1] > 0) { AC[s] = +x[1]; DOG[s] = 1; acKaydet(); sirala(); }
+      }, function () {}).then(function () { delete dogSuruyor[s]; });
+    }
+    function gunKontrol() {
+      var g = gunMs();
+      if (g !== GUN) { GUN = g; AC = {}; DOG = {}; dogDeneme = {}; BOZUK = {}; acSuruyor = false; acilisEksik(); return; }   // UTC 00 (TR 03:00): yeni gun
+      if (Date.now() - evrenZaman > 30 * 60000 && Date.now() - evrenDeneme > 60000) evrenYukle();   // yeni listelenenler
+      if (Date.now() - sonEksik > (Date.now() - GUN < 3600000 ? 60000 : 300000)) acilisEksik();
+    }
+
+    // ---- siralama ve cizim ----
+    var dokunuyor = 0, ilkCizim = false;
+    function sirala() {
+      if (!EV) return;
+      var L = [];
+      for (var s in EV) {
+        var e = EV[s]; if (STAB[e.c] || HX[e.c]) continue;
+        var o = AC[s], p = FY[s];
+        if (o > 0 && p > 0) L.push([s, (p / o - 1) * 100]);
+      }
+      L.sort(function (a, b) { return b[1] - a[1]; });
+      for (var i = 0; i < Math.min(15, L.length); i++) if (!DOG[L[i][0]]) dogrula(L[i][0]);
+      UST = L.slice(0, 10);
+      hacimEksik();
+      lciz();
+    }
+    function hacimYaz(x) {   // Binance gibi: 34,29M · 850,12K · 1,23B
+      if (x >= 1e9) return tr(x / 1e9, 2) + 'B';
+      if (x >= 1e6) return tr(x / 1e6, 2) + 'M';
+      if (x >= 1e3) return tr(x / 1e3, 2) + 'K';
+      return tr(x, 0);
+    }
+    function lciz() {
+      if (dokunuyor && Date.now() < dokunuyor) return;   // parmak ekrandayken satirlar yer degistirmez
+      dokunuyor = 0;
+      for (var i = 0; i < 10; i++) {
+        var r = SAT[i], x = UST[i];
+        if (!x) { if (r.el.style.display !== 'none') r.el.style.display = 'none'; r.s = ''; continue; }
+        var s = x[0], e = EV[s], y = x[1];
+        r.s = s; if (r.el.style.display === 'none') r.el.style.display = '';
+        if (r.ad.textContent !== e.c) r.ad.textContent = e.c;
+        r.fiyat.textContent = tr(FY[s], e.d);
+        r.hac.textContent = HC[s] >= 0 ? hacimYaz(HC[s]) : '–';
+        r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
+        r.yz.className = 'lsYuzde sayi' + (y < 0 ? ' eksi' : '');
+      }
+      if (UST.length && !ilkCizim) { ilkCizim = true; lnot(''); }
+      window.__liste = UST.map(function (x) { return [x[0], +x[1].toFixed(4), FY[x[0]], HC[x[0]], !!DOG[x[0]]]; });
+    }
+
+    // ---- canli dongu: fiyat ~1 sn, hacim 3 sn (liste kucultulunce / ekran kapaninca durur) ----
+    var dongu = 0, duraklat = false;
+    function fiyatCek(id) {
+      if (id !== dongu || duraklat) return;
+      sirayla('/api/v3/ticker/price', 5000).then(function (j) {
+        if (Array.isArray(j)) { for (var i = 0; i < j.length; i++) { var p = +j[i].price; if (p > 0) FY[j[i].symbol] = p; } sonFiyat = Date.now(); }
+      }, function () {}).then(function () {
+        if (id !== dongu) return;
+        gunKontrol(); sirala();
+        setTimeout(function () { fiyatCek(id); }, 1000);
+      });
+    }
+    function hacimAl(L) {
+      if (!L.length) return Promise.resolve();
+      return sirayla('/api/v3/ticker/24hr?type=MINI&symbols=' + encodeURIComponent(JSON.stringify(L)), 5000).then(function (j) {
+        (Array.isArray(j) ? j : [j]).forEach(function (r) { if (r && r.symbol && +r.quoteVolume >= 0) HC[r.symbol] = +r.quoteVolume; });
+        lciz();
+      }, function () {});
+    }
+    function hacimCek(id) {
+      if (id !== dongu || duraklat) return;
+      hacimAl(UST.map(function (x) { return x[0]; })).then(function () { if (id === dongu) setTimeout(function () { hacimCek(id); }, 3000); });
+    }
+    var hacimBekle = false;
+    function hacimEksik() {   // listeye yeni giren coinin hacmi beklemeden
+      if (hacimBekle || duraklat) return;
+      var L = UST.filter(function (x) { return !(HC[x[0]] >= 0); }).map(function (x) { return x[0]; });
+      if (!L.length) return;
+      hacimBekle = true;
+      setTimeout(function () { hacimAl(L).then(function () { hacimBekle = false; }); }, 150);
+    }
+    function basla() { dongu++; duraklat = false; var id = dongu; fiyatCek(id); hacimCek(id); }
+    function durdur() { duraklat = true; dongu++; }
+    listeTazele = function () { if (duraklat || Date.now() - sonFiyat > 2500) basla(); };
+    listeDurdur = durdur;
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') durdur(); else listeTazele(); });
+    setInterval(function () {
+      var acik = Date.now() - sonFiyat < 5000;
+      $('lsBag').className = 'canli ' + (acik ? 'acik' : 'kapali');
+      $('lsBagYazi').textContent = acik ? 'CANLI' : 'BAĞLANIYOR';
+      if (dokunuyor && Date.now() >= dokunuyor) lciz();
+    }, 1000);
+    window.__lsDurum = function () { return { dongu: dongu, duraklat: duraklat, ac: Object.keys(AC).length, ev: EV ? Object.keys(EV).length : 0 }; };
+
+    // ---- dokununca: o coinin al ekrani (ayni pencere) ----
+    var basilan = null, gidiyor = false;
+    satirlar.addEventListener('pointerdown', function (ev) {
+      dokunuyor = Date.now() + 10000; basilan = null;
+      var b = ev.target.closest ? ev.target.closest('.lsYuzde') : null;
+      if (b) for (var i = 0; i < 10; i++) if (SAT[i].yz === b) basilan = SAT[i].s;
+    });
+    function birak() { if (dokunuyor) dokunuyor = Date.now() + 400; }
+    satirlar.addEventListener('pointerup', birak); satirlar.addEventListener('pointercancel', birak);
+    satirlar.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.lsYuzde') : null; if (!b) return;
+      var s = basilan; basilan = null;
+      if (!s) for (var i = 0; i < 10; i++) if (SAT[i].yz === b) s = SAT[i].s;
+      if (s) alEkrani(s);
+    });
+    function rastgele(n) {
+      var s = '';
+      try { var a = new Uint8Array(n); window.crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += (a[i] % 16).toString(16); }
+      catch (e) { s = ''; for (var j = 0; j < n; j++) s += Math.floor(Math.random() * 16).toString(16); }
+      return s;
+    }
+    function alEkrani(s) {
+      var e = EV && EV[s]; if (!e || gidiyor) return;
+      if (!/^[A-Z0-9]{1,20}$/.test(e.c) || s !== e.c + 'USDT') { lnot(e.c + ': bot bu coini alamıyor (adı Latin harfli değil). Binance uygulamasından bakabilirsin.', true); return; }
+      gidiyor = true; titret();
+      var Q = [['md', 'al'], ['s', s], ['c', e.c], ['d', e.d], ['n', LK.length === 8 ? 'l' + LK + rastgele(6) : ''], ['b', BOT],
+               ['k', P.k || ''], ['z', Date.now()], ['ks', P.ks || '']];
+      if (e.tk > 0) Q.push(['tk', String(e.tk)]);
+      var h = '#' + Q.map(function (q) { return encodeURIComponent(q[0]) + '=' + encodeURIComponent(q[1]); }).join('&');
+      try { sessionStorage.setItem('canli_liste', LISTE_HASH); } catch (x) {}
+      durdur(); window.__alAdres = h;
+      try { history.replaceState(null, '', location.pathname + location.search + h); } catch (x) { location.hash = h; }
+      location.reload();
+    }
+
+    if (!EV) evrenYukle(); else { if (Date.now() - evrenZaman > 30 * 60000) evrenYukle(); acilisEksik(); }
+    basla();
   }
 
   gecmisYukle(); baglan(); sureYaz(); boyut();
