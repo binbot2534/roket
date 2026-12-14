@@ -135,6 +135,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V18 (kullanici 14.12): hedef emir merdiveni botla ayni (-4/-2/0/+1/+2 adim, bot V16.38).
   // V17 (kullanici 13.12 21:15): 🚀 Canlı liste modu (md=ls; alt klavyede Komutlar'in solu): Binance'te UTC 00'a gore en cok
   //   yukselen ilk 10, %'ye basinca ayni pencerede o coinin al ekrani. Al ve pozisyon ekranlari DEGISMEDI (yalniz listeden
   //   acilan al ekraninda Telegram'in ← dugmesi listeye doner). Ayrintisi asagida 'CANLI LISTE' bolumunde.
@@ -288,8 +289,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (k === G && GH > 0) return GH;
     return M > 0 ? Math.round(M * (1 + k / 100) / TK) * TK : 0;
   }
-  function merdiven(hc, n) {   // botun hedef emirleri: hedefin 2 adim alti .. 2 adim ustu (az parcada ortadan)
-    return [0, -1, 1, -2, 2].slice(0, Math.max(1, Math.min(5, n))).sort(function (a, b) { return a - b; })
+  function merdiven(hc, n) {   // botun hedef emirleri (V18 = bot V16.38): hedefin 4 ve 2 adim alti, kendisi, 1 ve 2 adim ustu
+    return [0, -2, 1, -4, 2].slice(0, Math.max(1, Math.min(5, n))).sort(function (a, b) { return a - b; })
       .map(function (j) { return Math.round((hc + j * TK) / TK) * TK; });
   }
   function karYaz() {
