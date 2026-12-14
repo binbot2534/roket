@@ -37,19 +37,22 @@ main{display:flex;flex-direction:column;gap:8px;padding:4px 14px 10px;flex:1;min
 .kz .et{margin-left:auto;font-size:11px;color:var(--soluk);text-align:right;line-height:1.2}
 .kz .alt{font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grafik{position:relative;flex:1;min-height:150px;border-radius:14px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
-#cv{position:absolute;inset:0}
+#cv{position:absolute;left:0;top:0;bottom:0;right:92px}
+.gSag{position:absolute;top:0;right:0;width:92px;z-index:3;pointer-events:none;font-size:11px}
+.gSag .e{position:absolute;right:6px;text-align:right;white-space:nowrap;line-height:13px}
+.gSag .fk{position:absolute;right:4px;display:flex;flex-direction:column;align-items:stretch;min-width:46px}
+.gSag .fk b{display:block;height:18px;line-height:18px;padding:0 6px;font-size:12px;color:#0b0f14;text-align:center}
+.gSag .fk i{display:block;height:15px;line-height:15px;font-style:normal;font-size:11px;color:#c3ccd7;background:#1b2430;text-align:center}
 .gBilgi{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;line-height:1.4;pointer-events:none;white-space:nowrap}
-.gBilgi.kutu{background:rgba(21,29,39,.95);padding:3px 7px;border-radius:6px;color:#e8edf3}
-.gKenar{position:absolute;z-index:3;font-size:11px;line-height:1.35;text-align:right;pointer-events:none;white-space:nowrap}
+.gBilgi.kutu{z-index:5;background:#151d27;padding:3px 7px;border-radius:6px;color:#e8edf3;box-shadow:0 0 0 1px #222c38}
 .gTD{position:absolute;z-index:3;font-size:11px;color:#e8edf3;pointer-events:none;white-space:nowrap}
-.gGeri{position:absolute;z-index:3;font-size:11px;line-height:15px;height:15px;color:#c3ccd7;background:#1b2430;text-align:center;pointer-events:none}
 .gYuk{position:absolute;left:12px;top:50%;z-index:3;font-size:13px;color:#8793a2;pointer-events:none}
-.atif{font-size:10px;color:#4e5a68;text-align:center;padding:2px 0 0;flex:none}
+.atif{font-size:10px;color:#4e5a68;text-align:center;padding:14px 16px 0;flex:none}
 .atif a{color:#4e5a68}
 .eskiVeri{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 12px;border-radius:10px;background:rgba(42,21,23,.92);border:1px solid #5a2328;color:#ffd7d9;font-size:13px;font-weight:600;white-space:nowrap;z-index:2}
 .eskiVeri.ac{display:block}
 body.bayat .fiyat,body.bayat .kz .buyuk,body.bayat .kz .yuzde,body.bayat #gunYuzde{color:#6b7787!important}
-body.bayat #cv{opacity:.45}
+body.bayat #cv,body.bayat #gSag{opacity:.45}
 .dortlu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
 .mini{padding:5px 8px;border-radius:10px;background:var(--kart);border:1px solid var(--cizgi);min-width:0}
 .mini .e{font-size:11px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -122,7 +125,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     <div class="alt sayi" id="ozet"></div>
   </section>
   <div class="sekme" id="sekme" role="tablist" aria-label="Mum aralığı"><button data-a="1" class="sec">1dk</button><button data-a="3">3dk</button><button data-a="15">15dk</button><button data-a="60">1sa</button><button data-a="1440">1g</button></div>
-  <div class="grafik"><div id="cv" role="img" aria-label="Canlı mum grafiği"></div><div class="gBilgi" id="gBilgi"></div><div class="gKenar" id="gKenarU" style="top:22px;display:none"></div><div class="gKenar" id="gKenarA" style="display:none"></div><div class="gTD" id="gTepe" style="display:none"></div><div class="gTD" id="gDip" style="display:none"></div><div class="gGeri" id="gGeri" style="display:none"></div><div class="gYuk" id="gYuk">Grafik yükleniyor…</div><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
+  <div class="grafik"><div id="cv" role="img" aria-label="Canlı mum grafiği"></div><div class="gBilgi" id="gBilgi"></div><div class="gTD" id="gTepe" style="display:none"></div><div class="gTD" id="gDip" style="display:none"></div><div class="gSag" id="gSag"></div><div class="gYuk" id="gYuk">Grafik yükleniyor…</div><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
   <div class="karSatir" id="karSatir" role="group" aria-label="Kâr hedefi"><button type="button" class="ke" id="karEt">Kâr<b id="karSu">-</b></button></div>
   <div class="dortlu">
     <div class="mini"><div class="e" id="m1e">Hedefe</div><div class="d sayi" id="kalan">-</div></div>
@@ -132,7 +135,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   </div>
   <div class="derinSatir sayi"><span id="derinEt">Alıcılar (ilk %0,3):</span> <b id="derin">-</b></div>
   <button class="sat" id="satDugme">Hepsini sat · en iyi alış fiyatından</button>
-  <div class="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>
 </main>
 <div class="perde" id="perde" role="dialog" aria-modal="true" aria-labelledby="onayBaslik">
   <div class="sayfa">
@@ -590,14 +592,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 
   // ================= V19 (kullanici 14.12): GRAFIK = TradingView Lightweight Charts =================
   // Kutuphane bu sayfanin icinde (ustteki ayri <script>); disariya baglanti yok, veri yine Binance'ten. Lisans geregi logo yerine
-  // sayfanin altinda tek satir atif. Kazanilanlar: parmakla saga-sola kaydirma, iki parmakla yakinlastirma, sola kaydirinca eski
+  // atif 🚀 Canlı listesinin altinda (V19.1: grafik ekraninda yer kaplamasin). Kazanilanlar: parmakla saga-sola kaydirma, iki parmakla yakinlastirma, sola kaydirinca eski
   // mumlar Binance'ten yuklenir, son mum alis fiyatiyla (ustteki fiyat ve fiyat etiketiyle) BIRLIKTE hareket eder, dokununca mum
   // bilgisi. Eskisi gibi: hedef / maliyet / stop / iz cizgileri (+ 'gun +%' ), disarida kalan cizgi kenarda ok, Supertrend(10,3),
   // gorunen kismin tepe ve dibi, mum kapanisina kalan sure. Dikey kaydirma Telegram'da kalir.
   var LWC = window.LightweightCharts, grafik = null, mumS = null, stS = null, stKirik = null, cizgiler = {}, cizgiOps = {};
   var secim = null, secimZaman = 0, gGor = [], gSon = { ara: 0, n: 0, ilk: 0, son: 0 }, gKaydir = 0, stSonDeger = null;
   var eskiYukleniyor = {}, eskiBitti = {}, ARA_AD = { 1: '1m', 3: '3m', 15: '15m', 60: '1h', 1440: '1d' };
-  var gEl = $('cv'), gBilgi = $('gBilgi'), gKenarU = $('gKenarU'), gKenarA = $('gKenarA'), gTepe = $('gTepe'), gDip = $('gDip'), gGeri = $('gGeri'), gYuk = $('gYuk');
+  var gEl = $('cv'), gBilgi = $('gBilgi'), gSag = $('gSag'), gTepe = $('gTepe'), gDip = $('gDip'), gYuk = $('gYuk'), fkRenk = YESIL;
   function iki(x) { return ('0' + x).slice(-2); }
   function saatYaz(t) { var d = new Date(t); return iki(d.getHours()) + ':' + iki(d.getMinutes()); }
   function tarihYaz(t) { var d = new Date(t); return iki(d.getDate()) + '.' + iki(d.getMonth() + 1); }
@@ -613,7 +615,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         layout: { background: { type: 'solid', color: '#0f151c' }, textColor: '#8793a2', fontSize: 11, attributionLogo: false,
                   fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
         grid: { vertLines: { color: 'rgba(42,52,65,.28)' }, horzLines: { color: 'rgba(42,52,65,.28)' } },
-        rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },
+        rightPriceScale: { visible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },   // V19.1: sag eksen rakamlari yok; sagda eski gibi etiket sutunu (gSag)
         timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6, barSpacing: 8, minBarSpacing: 1.5,
           tickMarkFormatter: function (t, tip) { var ms = t * 1000; return tip === 0 ? String(new Date(ms).getFullYear()) : tip <= 2 ? tarihYaz(ms) : saatYaz(ms); } },
         crosshair: { mode: 0, vertLine: { color: 'rgba(195,204,215,.55)', labelBackgroundColor: '#2a3441' }, horzLine: { color: 'rgba(195,204,215,.55)', labelBackgroundColor: '#2a3441' } },
@@ -623,7 +625,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         kineticScroll: { touch: true, mouse: false }
       });
       mumS = grafik.addSeries(LWC.CandlestickSeries, { upColor: YESIL, downColor: KIRMIZI, borderVisible: false, wickUpColor: YESIL, wickDownColor: KIRMIZI,
-        priceFormat: { type: 'custom', formatter: function (v) { return tr(v, D); }, minMove: TK }, priceLineStyle: 2, priceLineWidth: 1 });
+        priceFormat: { type: 'custom', formatter: function (v) { return tr(v, D); }, minMove: TK }, priceLineStyle: 2, priceLineWidth: 1, lastValueVisible: false });
       var stOps = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: function () { return null; } };
       stS = grafik.addSeries(LWC.LineSeries, Object.assign({ color: YESIL }, stOps));   // Supertrend olcege girmez (eskisi gibi)
       grafik.subscribeCrosshairMove(secimGeldi);
@@ -694,6 +696,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     gSon = { ara: ARA, n: n, ilk: gor0[0].t, onceki: n > 1 ? gor0[n - 2].t : 0 }; stKirik = kirik;
     stSonDeger = stTum[n - 1] || null;
+    if (b > 0 && onceki > 0) fkRenk = b > onceki ? YESIL : b < onceki ? KIRMIZI : fkRenk;
     // yatay cizgiler (botun hedefi, maliyet, stop, iz; al ekraninda hedef)
     var gunEk = function (x) { return gunAcilis > 0 && x > 0 ? 'gün ' + yz((x / gunAcilis - 1) * 100, 1) : ''; };
     var L = [];
@@ -707,7 +710,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var yeniC = {}, yeniO = {};
     L.forEach(function (c) {
       if (!(c.f > 0)) return;
-      var ops = { price: c.f, color: c.renk, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: c.yazi + (c.ek ? ' · ' + c.ek : ''), axisLabelColor: c.renk, axisLabelTextColor: '#0b0f14' };
+      var ops = { price: c.f, color: c.renk, lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' };   // yazilari sag sutunda
       var anah = JSON.stringify(ops), pl = cizgiler[c.k];
       if (!pl) pl = mumS.createPriceLine(ops); else if (cizgiOps[c.k] !== anah) pl.applyOptions(ops);
       yeniC[c.k] = pl; yeniO[c.k] = anah;
@@ -740,29 +743,51 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       };
       if (ti >= 0) { isaret(gTepe, ti, gGor[ti].h); isaret(gDip, di, gGor[di].l); window.__tepeDip = [gGor[ti].h, gGor[di].l]; }
     }
-    // cizgiler: gorunen araligin disindakiler ust / alt kenarda ok + uzaklik
-    var ref = alis > 0 ? alis : gGor[n - 1].c, us = [], al = [];
+    // V19.1: sag sutun (eski grafikteki gibi): her cizginin yazisi kendi hizasinda (yazi / fiyat / gun %), aralik disindakiler
+    // ust-alt kenarda ok + uzaklik; fiyat kutusu ve altinda mum kapanisina kalan sure. Yazilar ust uste binmez, fiyat kutusundan kacar.
+    var son = gGor[n - 1], aktif = son.t + ARA * 60000 > Date.now(), pf = alis > 0 && aktif ? alis : son.c, ypf = mumS.priceToCoordinate(pf);
+    var ref = alis > 0 ? alis : son.c, et = [];
     window.__etiketler = [];
     gCizgiler.forEach(function (c) {
-      var ek = c.ek || '', fy = tr(c.f, D);
-      if (ust != null && c.f > ust) { us.push({ c: c, y: '▲ ' + c.yazi + ' ' + yz((c.f / ref - 1) * 100, 1) }); window.__etiketler.push([us[us.length - 1].y, fy, ek]); }
-      else if (alt != null && c.f < alt) { al.push({ c: c, y: '▼ ' + c.yazi + ' ' + yz((c.f / ref - 1) * 100, 1) }); window.__etiketler.push([al[al.length - 1].y, fy, ek]); }
-      else window.__etiketler.push([c.yazi, fy, ek]);
+      var fy = tr(c.f, D), ek = c.ek || '', boy = ek ? 40 : 27, yy = mumS.priceToCoordinate(c.f), e;
+      if (ust != null && c.f > ust) e = { top: 2, yazi: '▲ ' + c.yazi + ' ' + yz((c.f / ref - 1) * 100, 1) };
+      else if (alt != null && c.f < alt) e = { top: pH - boy - 2, yazi: '▼ ' + c.yazi + ' ' + yz((c.f / ref - 1) * 100, 1) };
+      else e = { top: (yy == null ? 0 : yy) - 7, yazi: c.yazi };
+      e.renk = c.renk; e.fiyat = fy; e.ek = ek; e.boy = boy; et.push(e);
     });
-    var kenar = function (el, L) {
-      el.style.right = (psw + 6) + 'px';
-      el.innerHTML = '';
-      L.forEach(function (e) { var d = document.createElement('div'); d.style.color = e.c.renk; d.textContent = e.y + ' · ' + tr(e.c.f, D) + (e.c.ek ? ' · ' + e.c.ek : ''); el.appendChild(d); });
-      el.style.display = L.length ? '' : 'none';
+    et.sort(function (a, c) { return a.top - c.top; });
+    var kH = 33, fyb = ypf == null ? null : Math.max(0, Math.min(pH - kH, Math.round(ypf) - 9));
+    gSag.innerHTML = ''; gSag.style.height = pH + 'px';
+    // fiyat kutusunun ustundekiler kutunun ustundeki alana, alttakiler alttaki alana; once yukaridan asagi, sonra asagidan yukari it
+    var yerlestir = function (L, bas, son) {
+      var a = bas; L.forEach(function (e) { e.y = Math.max(e.top, a); a = e.y + e.boy + 3; });
+      var z = son; for (var i = L.length - 1; i >= 0; i--) { L[i].y = Math.max(bas, Math.min(L[i].y, z - L[i].boy)); z = L[i].y - 3; }
     };
-    kenar(gKenarU, us); kenar(gKenarA, al); gKenarA.style.bottom = (gEl.clientHeight - pH + 4) + 'px';
-    // mum kapanisina kalan sure: fiyat etiketinin altinda
-    var son = gGor[n - 1], kalanMs = son.t + ARA * 60000 - Date.now(), yb = mumS.priceToCoordinate(alis > 0 && son.t + ARA * 60000 > Date.now() ? alis : son.c);
-    if (kalanMs > 0 && kalanMs <= ARA * 60000 && yb != null && yb > -10 && yb < pH - 10) {
-      var ks = Math.floor(kalanMs / 1000), kz = (ks >= 3600 ? iki(Math.floor(ks / 3600)) + ':' : '') + iki(Math.floor(ks % 3600 / 60)) + ':' + iki(ks % 60);
-      window.__geriSayim = kz; gGeri.textContent = kz; gGeri.style.display = '';
-      gGeri.style.width = psw + 'px'; gGeri.style.left = (genis - psw) + 'px'; gGeri.style.top = Math.round(Math.min(pH - 14, yb + 10)) + 'px';
-    } else gGeri.style.display = 'none';
+    if (fyb == null) yerlestir(et, 0, pH);
+    else {
+      var uste = et.filter(function (e) { return e.top + e.boy / 2 < fyb + kH / 2; }), alta = et.filter(function (e) { return e.top + e.boy / 2 >= fyb + kH / 2; });
+      var gerek = function (L) { return L.reduce(function (t, e) { return t + e.boy + 3; }, 0); }, yerU = fyb - 3, yerA = pH - fyb - kH - 3;
+      while (alta.length && gerek(alta) > yerA && gerek(uste) + alta[0].boy + 3 <= yerU) uste.push(alta.shift());       // altta yer yoksa uste
+      while (uste.length && gerek(uste) > yerU && gerek(alta) + uste[uste.length - 1].boy + 3 <= yerA) alta.unshift(uste.pop());   // ustte yer yoksa alta
+      yerlestir(uste, 0, fyb - 3); yerlestir(alta, fyb + kH + 3, pH);
+    }
+    et.forEach(function (e) {
+      var top = e.y;
+      var d = document.createElement('div'); d.className = 'e'; d.style.top = Math.round(top) + 'px'; d.style.color = e.renk;
+      [e.yazi, e.fiyat, e.ek].forEach(function (x) { if (x) { var r = document.createElement('div'); r.textContent = x; d.appendChild(r); } });
+      gSag.appendChild(d); window.__etiketler.push([e.yazi, e.fiyat, e.ek]);
+    });
+    window.__geriSayim = null;
+    if (fyb != null && ypf > -10 && ypf < pH + 10) {
+      var fk = document.createElement('div'); fk.className = 'fk'; fk.style.top = fyb + 'px';
+      var bb = document.createElement('b'); bb.textContent = tr(pf, D); bb.style.background = aktif && alis > 0 ? fkRenk : (son.c >= son.o ? YESIL : KIRMIZI); fk.appendChild(bb);
+      var kalanMs = son.t + ARA * 60000 - Date.now();
+      if (kalanMs > 0 && kalanMs <= ARA * 60000) {
+        var ks = Math.floor(kalanMs / 1000), kz = (ks >= 3600 ? iki(Math.floor(ks / 3600)) + ':' : '') + iki(Math.floor(ks % 3600 / 60)) + ':' + iki(ks % 60);
+        var gi = document.createElement('i'); gi.textContent = kz; fk.appendChild(gi); window.__geriSayim = kz;
+      }
+      gSag.appendChild(fk);
+    }
     bilgiYaz();
   }
   function bilgiYaz() {
@@ -978,7 +1003,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="canli kapali" id="lsBag"><span class="nokta" aria-hidden="true"></span><span id="lsBagYazi">BAĞLANIYOR</span></div></div>'
       + '<div class="lsBaslik"><span>Coin / 24s hacim</span><span>Son fiyat</span><span>Değişim</span></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsNot">Yükleniyor…</div>'
-      + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>';
+      + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
+      + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
     document.body.appendChild(kok);
     var satirlar = $('lsSatirlar'), SAT = [];
     for (var i = 0; i < 10; i++) {
