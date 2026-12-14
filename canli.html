@@ -93,10 +93,13 @@ body.al main{flex:none;gap:10px}
 body.al .grafik{flex:none;height:clamp(200px,36vh,330px)}
 body.al .derinSatir,body.al #ozet{display:none!important}
 /* V22 (kullanici 14.12): kar dugmeleri hizli Al'in ustundeki bosta: 'Botla hizli alim' -> kar -> Hizli Al (yalniz hizli Al'a gider) */
+/* V23 (kullanici 15.12): al ekrani sirasi: Hedef -> fiyat/gun tepesi/gun % -> grafik -> limit + defter -> Hizli Al -> kar -> bilgi kutulari */
 body.al main>.ayrac{order:1}
-body.al #karSatir{order:2}
-body.al #satDugme{order:3}
-body.al .hizliNot{order:4}
+body.al #satDugme{order:2;margin-top:6px}   /* V23: 'Botla hizli alim' basligi yok, hizli Al limit bolumune yakin */
+body.al .hizliNot{order:3}
+body.al #karSatir{order:4}
+body.al .dortlu{order:5;margin-top:6px}
+body.al>.kz{margin:10px 14px 2px;flex:none}
 body.al .kz{padding:6px 12px}
 body.al .kz .buyuk{font-size:22px}
 body.al .islem{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:12px;flex:none;padding-top:2px}
@@ -150,7 +153,7 @@ body.al .islem{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)
 .oran .oA{color:var(--yesil)} .oran .oS{color:var(--kirmizi)}
 .oCubuk{flex:1;height:5px;border-radius:3px;background:var(--kirmizi);overflow:hidden}
 .oCubuk i{display:block;height:100%;width:50%;background:var(--yesil)}
-body.al .ayrac{display:flex;align-items:center;gap:10px;margin-top:22px;font-size:11.5px;color:#6b7787}
+body.al .ayrac{display:none;align-items:center;gap:10px;margin-top:22px;font-size:11.5px;color:#6b7787}
 .ayrac:before,.ayrac:after{content:'';flex:1;height:1px;background:#1d2733}
 body.al .sat.al{height:56px;border-radius:14px;background:#f0b90b;color:#181a20;font-size:17px}
 body.al .sat.al:disabled{background:#2a3442;color:#8793a2;font-size:13px}
@@ -248,6 +251,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V23 (kullanici 15.12): al ekraninda Hedef en ustte; Hizli Al limit bolumunun altinda, onun altinda kar, en altta bilgi kutulari.
   // V22 (kullanici 14.12): al ekraninda kar dugmeleri geri geldi: hizli Al'in hemen ustunde (secilen kar yalniz hizli Al'a gider).
   // V21 (kullanici 14.12): al ekrani Binance'teki gibi: grafigin altinda solda Limit Al (Queue 1/5/elle fiyat, kaydirici), sagda
   //   canli emir defteri (0,1 sn); botun hizli Al'i en altta, ayri. Kar dugmeleri al ekranindan kalkti (pozisyon ekraninda duruyor).
@@ -391,6 +395,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     $('satDugme').className = 'sat al'; $('satDugme').textContent = 'Hızlı Al · bot';
     $('evet').className = 'evet al'; $('evet').textContent = 'Evet, al';
     document.body.classList.add('al');   // V21: Binance tarzi al ekrani (limit formu + emir defteri)
+    try { document.body.insertBefore($('kzKart'), document.body.firstChild); } catch (e) {}   // V23: Hedef en ustte
   } else {
     if (!SYM || !(M > 0) || !(Q > 0)) { hata('Pozisyon bilgisi eksik. Telegram\'da "canli" yazıp alttaki 📈 düğmesinden aç.'); }
     $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' $ yatırım';
