@@ -91,7 +91,12 @@ body.bayat #cv,body.bayat #gSag{opacity:.45}
 body.al{overflow-y:visible}
 body.al main{flex:none;gap:10px}
 body.al .grafik{flex:none;height:clamp(200px,36vh,330px)}
-body.al #karSatir,body.al .derinSatir,body.al #ozet{display:none!important}
+body.al .derinSatir,body.al #ozet{display:none!important}
+/* V22 (kullanici 14.12): kar dugmeleri hizli Al'in ustundeki bosta: 'Botla hizli alim' -> kar -> Hizli Al (yalniz hizli Al'a gider) */
+body.al main>.ayrac{order:1}
+body.al #karSatir{order:2}
+body.al #satDugme{order:3}
+body.al .hizliNot{order:4}
 body.al .kz{padding:6px 12px}
 body.al .kz .buyuk{font-size:22px}
 body.al .islem{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:12px;flex:none;padding-top:2px}
@@ -145,7 +150,7 @@ body.al .islem{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)
 .oran .oA{color:var(--yesil)} .oran .oS{color:var(--kirmizi)}
 .oCubuk{flex:1;height:5px;border-radius:3px;background:var(--kirmizi);overflow:hidden}
 .oCubuk i{display:block;height:100%;width:50%;background:var(--yesil)}
-body.al .ayrac{display:flex;align-items:center;gap:10px;margin-top:36px;font-size:11.5px;color:#6b7787}
+body.al .ayrac{display:flex;align-items:center;gap:10px;margin-top:22px;font-size:11.5px;color:#6b7787}
 .ayrac:before,.ayrac:after{content:'';flex:1;height:1px;background:#1d2733}
 body.al .sat.al{height:56px;border-radius:14px;background:#f0b90b;color:#181a20;font-size:17px}
 body.al .sat.al:disabled{background:#2a3442;color:#8793a2;font-size:13px}
@@ -243,6 +248,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V22 (kullanici 14.12): al ekraninda kar dugmeleri geri geldi: hizli Al'in hemen ustunde (secilen kar yalniz hizli Al'a gider).
   // V21 (kullanici 14.12): al ekrani Binance'teki gibi: grafigin altinda solda Limit Al (Queue 1/5/elle fiyat, kaydirici), sagda
   //   canli emir defteri (0,1 sn); botun hizli Al'i en altta, ayri. Kar dugmeleri al ekranindan kalkti (pozisyon ekraninda duruyor).
   // V19 (kullanici 14.12): grafik TradingView Lightweight Charts (kaydir/yakinlastir, eski mumlar, son mum = alis fiyati); ayrintisi 'GRAFIK' bolumunde.
@@ -1221,7 +1227,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (!gitti) { hata('Limit emri gönderilemedi. Binance uygulamasından verebilirsin.'); boyut(); return; }
     limGonderildi = Date.now(); limDurum(); titret('medium');
     hata('✅ Limit emri bota gitti (' + (LIM.t === 'p' ? tr(fy, D) : LIM.t === 'q1' ? 'Queue 1' : 'Queue 5') + ', boş USDT %' + LIM.yzd
-      + '). Fiyatı bot o an defterden alır; sonuç ve ❌ İptal bot sohbetinde.', true);
+      + '). Fiyatı bot o an defterden alır; sonuç ve ❌ İptal bot sohbetinde.'
+      + (KAR !== KAR0 ? ' Seçtiğin kâr (%' + tr(KAR, KAR % 1 ? 1 : 0) + ') yalnız Hızlı Al için; limit alım genel kârla (%' + tr(KAR0, KAR0 % 1 ? 1 : 0) + ') takibe girer.' : ''), true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Limit emri bota') >= 0) hh.style.display = 'none'; }, 15000);
     setTimeout(limDurum, 3050);
   }
