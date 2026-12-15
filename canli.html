@@ -254,6 +254,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V26 (kullanici 15.12): coin adinin yanindaki hacim bugunku (UTC 00) hacim; al ekraninda alttaki kutu '24 sa hacim'.
   // V25 (kullanici 15.12): coin adinin yaninda yukselenler sirasi (S3) ve 24 sa hacim (441 B / 1,65 M).
   // V24 (kullanici 15.12): al ekraninda grafikteki Hedef cizgisi ve yazilari tepe rengi (turuncu-sari), yesil mumlarla karismasin.
   // V23 (kullanici 15.12): al ekraninda Hedef en ustte; Hizli Al limit bolumunun altinda, onun altinda kar, en altta bilgi kutulari.
@@ -395,7 +396,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     $('kzEt').innerHTML = 'Al\'dan sonra<br>bot hedefi';
     $('pnl').textContent = 'Hedef ' + yz(KAR, KAR % 1 ? 1 : 0);
     $('ozet').textContent = '🛒 Al ile aynı: boş USDT > 100 $ ise onunla; değilse pozisyonu satıp tüm parayla';
-    $('m1e').textContent = 'Son 1 sa'; $('m2e').textContent = 'Bugün hacim'; $('m3e').textContent = 'Makas'; $('m4e').textContent = 'Supertrend';
+    $('m1e').textContent = 'Son 1 sa'; $('m2e').textContent = '24 sa hacim';   /* V26: ustte bugunku (UTC 00) hacim */ $('m3e').textContent = 'Makas'; $('m4e').textContent = 'Supertrend';
     $('derinEt').textContent = 'Satıcılar (ilk %0,3):';
     $('satDugme').className = 'sat al'; $('satDugme').textContent = 'Hızlı Al · bot';
     $('evet').className = 'evet al'; $('evet').textContent = 'Evet, al';
@@ -565,6 +566,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (!k || !k.length) return;
       var x = k[k.length - 1];
       if (!gunAcilis) { gunAcilis = +x[1]; gunTepe = Math.max(gunTepe, +x[2]); gunHacim = +x[7] || gunHacim; }
+      hacUst();   // V26
       k.forEach(function (y) { uzunYaz(1440, +y[0], +y[1], +y[2], +y[3], +y[4], +y[7] || 0); });
       istek();
     });
@@ -594,7 +596,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var d = m && m.data; if (!d) return;
       sonVeri = Date.now();
       if (d.e === 'kline' && d.k && d.k.i === '1d') {   // UTC 00:00 acilisi (gece yarisi kendiliginden yenilenir)
-        if (+d.k.o !== gunAcilis) gunTepe = 0; gunAcilis = +d.k.o; gunTepe = Math.max(gunTepe, +d.k.h); if (+d.k.q > 0) gunHacim = +d.k.q;
+        if (+d.k.o !== gunAcilis) gunTepe = 0; gunAcilis = +d.k.o; gunTepe = Math.max(gunTepe, +d.k.h); if (+d.k.q > 0) { gunHacim = +d.k.q; hacUst(); }
         uzunYaz(1440, +d.k.t, +d.k.o, +d.k.h, +d.k.l, +d.k.c, d.k.q != null ? +d.k.q : -1);
       }
       else if (d.e === 'kline' && d.k && (d.k.i === '1h' || d.k.i === '15m' || d.k.i === '3m')) { uzunYaz({ '1h': 60, '15m': 15, '3m': 3 }[d.k.i], +d.k.t, +d.k.o, +d.k.h, +d.k.l, +d.k.c, d.k.q != null ? +d.k.q : -1); }
@@ -603,7 +605,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c, k.q != null ? +k.q : -1); if (!alis) alis = +k.c;
         if (EP_T0 > T0 && Date.now() >= EP_T0 && +k.c > sonrakiTepe) sonrakiTepe = +k.c;   // V12: kar degisikliginden sonraki islemler
       }
-      else if (d.e === '24hrMiniTicker') { var q24 = parseFloat(d.q); if (q24 >= 0) hac24Yaz(q24); }   // V25
+      else if (d.e === '24hrMiniTicker') { var q24 = parseFloat(d.q); if (q24 >= 0) hac24Deger = q24; }   // V26: 24 sa hacim alttaki kutuda (al ekrani)
       else if (d.e === 'aggTrade') { var tp = parseFloat(d.p); if (tp > 0) { sonIslem = tp; sonIslemYon = d.m ? -1 : 1; } }   // V21: son islem (defter ortasi)
       else if (d.b !== undefined) { var b = parseFloat(d.b), a = parseFloat(d.a); if (b > 0) alis = b; if (a > 0) satis = a; }
       if (AL) defterIstek();
@@ -955,7 +957,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var ref = satis > 0 ? satis : gf;
       if (ref > 0) { $('yuzde').textContent = tr(ref * (1 + KAR / 100), D); $('yuzde').style.color = YESIL; }
       if (m1.length > 61) { var s1 = (gf / m1[m1.length - 61].c - 1) * 100; $('kalan').textContent = yz(s1, 1); $('kalan').style.color = s1 >= 0 ? YESIL : KIRMIZI; }
-      $('emir').textContent = gunHacim > 0 ? usd(gunHacim) : '-';
+      $('emir').textContent = hac24Deger > 0 ? usd(hac24Deger) : '-';   // V26: 24 sa (Binance miniTicker)
       $('elde').textContent = satis > 0 && b > 0 ? '%' + tr((satis / b - 1) * 100, 2) : '-';
       var stA = supertrend(gor0), stS = stA.length ? stA[stA.length - 1] : null;
       $('sure').textContent = stS ? (stS.t === 1 ? '▲ yukarı' : '▼ aşağı') : '-'; $('sure').style.color = stS ? (stS.t === 1 ? YESIL : KIRMIZI) : '';
@@ -1273,6 +1275,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // Coin adinin yaninda: yukselenler sirasi (S3, beyaz; 🚀 Canlı listesiyle ayni hesap: UTC 00 acilisina gore %, stabil ve hisse
   // tokenlari haric) ve 24 sa hacim (441 B · 1,65 M, turuncu; Binance miniTicker, canli). Sira 10 sn'de bir: tum fiyatlar tek istek
   // (ticker/price); acilislar ve coin listesi 🚀 Canlı ile ortak telefon kaydindan (yoksa bir kez Binance'ten).
+  var hac24Deger = 0;
+  function hacUst() { if (gunHacim > 0) hac24Yaz(gunHacim); }   // V26: coin adinin yanindaki hacim = bugunku (UTC 00) hacim
   function hac24Yaz(x) {
     var t = x >= 1e9 ? tr(x / 1e9, 2) + ' Mr' : x >= 1e6 ? tr(x / 1e6, 2) + ' M' : x >= 1e3 ? tr(x / 1e3, 0) + ' B' : tr(x, 0);
     if ($('hac24').textContent !== t) $('hac24').textContent = t;
