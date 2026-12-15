@@ -169,6 +169,16 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsUst{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px 10px}
 .lsUst b{display:block;font-size:20px;line-height:1.2}
 .lsUst span.alt{font-size:12px;color:var(--soluk)}
+/* V32 (kullanici 15.12): basliktaki BTC durumu; dokununca BTC canli ekrani */
+.lsBtc{flex:none;margin-left:auto;border:1px solid #243042;border-radius:10px;background:#0f151c;color:var(--yazi);padding:4px 9px;text-align:left;font-family:inherit;line-height:1.25;min-width:0}
+.lsBtc b{display:inline!important;font-size:13px!important;line-height:1.2}
+.lsBtc .lb1{font-size:13px;font-weight:700;white-space:nowrap}
+.lsBtc .lb2{display:block;font-size:11px;white-space:nowrap;color:var(--soluk)}
+.lsBtc .art{color:var(--yesil)} .lsBtc .eks{color:var(--kirmizi)}
+.lsBtc:active{background:#1d2733}
+.lsUst>div:first-child{min-width:0}
+.lsUst>div:first-child b,.lsUst span.alt{white-space:nowrap}
+@media (max-width:379px){#lsBagYazi{display:none}.lsUst>div:first-child b{font-size:18px}.lsUst{gap:6px;padding-left:12px;padding-right:12px}}
 .lsBaslik,.lsSatir{display:grid;grid-template-columns:minmax(0,1fr) auto 106px;gap:12px;align-items:center;padding:0 16px}
 .lsBaslik{font-size:12px;color:var(--soluk);padding-bottom:6px;border-bottom:1px solid var(--cizgi)}
 .lsBaslik span+span{text-align:right}
@@ -256,6 +266,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V32 (kullanici 15.12): 🚀 Canlı listesinin basliginda BTC durumu (fiyat, gun %, 1 sa %); dokununca BTC canli ekrani.
   // V31 (kullanici 15.12): pozisyon ekraninin kar satirinda %9 yerine 'Maliyete' (hedef = maliyet + komisyon; bot V16.50, kar_<coin>_m_<kod>).
   // V30 (kullanici 15.12): pozisyon ekraninda da hedef/iz sari (#f0a040), stop kirmizi, maliyet daha belirgin gri (#aeb8c4).
   // V29 (kullanici 15.12): acik limit alis emirleri grafikte mavi 'Limit alış' cizgisi (bot ab + bu ekrandan verilenler).
@@ -1437,6 +1448,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     document.body.classList.add('liste');
     var kok = document.createElement('div'); kok.className = 'ls'; kok.id = 'ls';
     kok.innerHTML = '<div class="lsUst"><div><b>🚀 Yükselenler</b><span class="alt">Bugün (UTC 00) · ilk 10</span></div>'
+      + '<button type="button" class="lsBtc sayi" id="lsBtc" aria-label="BTC canlı ekranı"><span class="lb1">BTC <span id="lsBtcF">–</span></span>'
+      + '<span class="lb2"><span id="lsBtcG">gün –</span> · <span id="lsBtcS">1 sa –</span></span></button>'
       + '<div class="canli kapali" id="lsBag"><span class="nokta" aria-hidden="true"></span><span id="lsBagYazi">BAĞLANIYOR</span></div></div>'
       + '<div class="lsBaslik"><span>Coin / 24s hacim</span><span>Son fiyat</span><span>Değişim</span></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsNot">Yükleniyor…</div>'
@@ -1597,6 +1610,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
         r.yz.className = 'lsYuzde sayi' + (y < 0 ? ' eksi' : '');
       }
+      btcYaz();   // V32
       if (UST.length && !ilkCizim) { ilkCizim = true; lnot(''); }
       window.__liste = UST.map(function (x) { return [x[0], +x[1].toFixed(4), FY[x[0]], HC[x[0]], !!DOG[x[0]]]; });
     }
@@ -1632,7 +1646,28 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       hacimBekle = true;
       setTimeout(function () { hacimAl(L).then(function () { hacimBekle = false; }); }, 150);
     }
-    function basla() { dongu++; duraklat = false; var id = dongu; fiyatCek(id); hacimCek(id); }
+    // ---- V32: BTC durumu (gun = UTC 00 acilisina gore, 1 sa = Binance 1 sa penceresi, 30 sn'de bir) ----
+    var BTC1S = null;
+    function yzSpan(el, on, x) {
+      var t = on + (x >= 0 ? '+' : '−') + '%' + tr(Math.abs(x), 1);
+      if (el.textContent !== t) el.textContent = t;
+      el.className = x >= 0 ? 'art' : 'eks';
+    }
+    function btcYaz() {
+      var p = FY.BTCUSDT, o = AC.BTCUSDT;
+      if (p > 0) { var t = tr(p, 0); if ($('lsBtcF').textContent !== t) $('lsBtcF').textContent = t; }
+      if (p > 0 && o > 0) yzSpan($('lsBtcG'), 'gün ', (p / o - 1) * 100);
+      if (p > 0 && BTC1S > 0) yzSpan($('lsBtcS'), '1 sa ', (p / BTC1S - 1) * 100);
+      window.__btc = { p: p, o: o, s1: BTC1S };
+    }
+    function btcSaat(id) {
+      if (id !== dongu || duraklat) return;
+      sirayla('/api/v3/ticker?symbol=BTCUSDT&windowSize=1h&type=MINI', 5000).then(function (j) {
+        if (j && +j.openPrice > 0) { BTC1S = +j.openPrice; btcYaz(); }
+      }, function () {}).then(function () { if (id === dongu) setTimeout(function () { btcSaat(id); }, 30000); });
+    }
+    $('lsBtc').addEventListener('click', function () { alEkrani('BTCUSDT'); });
+    function basla() { dongu++; duraklat = false; var id = dongu; fiyatCek(id); hacimCek(id); btcSaat(id); }
     function durdur() { duraklat = true; dongu++; }
     listeTazele = function () { if (duraklat || Date.now() - sonFiyat > 2500) basla(); };
     listeDurdur = durdur;
