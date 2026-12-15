@@ -254,6 +254,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V30 (kullanici 15.12): pozisyon ekraninda da hedef/iz sari (#f0a040), stop kirmizi, maliyet daha belirgin gri (#aeb8c4).
   // V29 (kullanici 15.12): acik limit alis emirleri grafikte mavi 'Limit alış' cizgisi (bot ab + bu ekrandan verilenler).
   // V28 (kullanici 15.12): al ekranindaki hedef botun net kar hesabiyla ayni (nk parametresi).
   // V27 (kullanici 15.12): Limit Al bakiye yuzunden kapanmaz (bot emir aninda gercek bakiyeyi okur); 1 dk'dan eski bakiye gosterilmez.
@@ -819,10 +820,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var L = [];
     if (AL) { var refA = satis > 0 ? satis : (b > 0 ? b : son.c); if (refA > 0) L.push({ k: 'h', f: hedefF(refA, KAR), renk: '#f0a040', yazi: 'Hedef', ek: gunEk(hedefF(refA, KAR)) }); }
     else {
-      if (HT === 'iz') L.push({ k: 'h', f: IZ, renk: YESIL, yazi: 'İz koruma', ek: gunEk(IZ) });
-      else L.push({ k: 'h', f: H, renk: YESIL, yazi: HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), ek: gunEk(H) });
-      L.push({ k: 'm', f: M, renk: '#6b7787', yazi: 'Maliyet', ek: '' });
-      if (ST > 0) L.push({ k: 's', f: ST, renk: '#f0a040', yazi: 'Stop', ek: '' });
+      if (HT === 'iz') L.push({ k: 'h', f: IZ, renk: '#f0a040', yazi: 'İz koruma', ek: gunEk(IZ) });   // V30: hedef/iz sari
+      else L.push({ k: 'h', f: H, renk: '#f0a040', yazi: HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), ek: gunEk(H) });
+      L.push({ k: 'm', f: M, renk: '#aeb8c4', yazi: 'Maliyet', ek: '' });   // V30: daha belirgin gri
+      if (ST > 0) L.push({ k: 's', f: ST, renk: KIRMIZI, yazi: 'Stop', ek: '' });   // V30: stop kirmizi
     }
     ALISLAR.slice(0, 5).forEach(function (a, i) {   // V29: acik limit alis emirleri (Binance'teki gibi cizgi)
       L.push({ k: 'a' + i, f: a.f, renk: MAVI, yazi: 'Limit alış', ek: alisDolmus(a) ? 'dolmuş olabilir' : (a.q > 0 ? tr(a.q, a.q >= 100 ? 0 : 2) + ' adet' : '') });
