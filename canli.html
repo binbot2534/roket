@@ -254,6 +254,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V29 (kullanici 15.12): acik limit alis emirleri grafikte mavi 'Limit alış' cizgisi (bot ab + bu ekrandan verilenler).
   // V28 (kullanici 15.12): al ekranindaki hedef botun net kar hesabiyla ayni (nk parametresi).
   // V27 (kullanici 15.12): Limit Al bakiye yuzunden kapanmaz (bot emir aninda gercek bakiyeyi okur); 1 dk'dan eski bakiye gosterilmez.
   // V26 (kullanici 15.12): coin adinin yanindaki hacim bugunku (UTC 00) hacim; al ekraninda alttaki kutu '24 sa hacim'.
@@ -610,6 +611,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       else if (d.e === '24hrMiniTicker') { var q24 = parseFloat(d.q); if (q24 >= 0) hac24Deger = q24; }   // V26: 24 sa hacim alttaki kutuda (al ekrani)
       else if (d.e === 'aggTrade') { var tp = parseFloat(d.p); if (tp > 0) { sonIslem = tp; sonIslemYon = d.m ? -1 : 1; } }   // V21: son islem (defter ortasi)
       else if (d.b !== undefined) { var b = parseFloat(d.b), a = parseFloat(d.a); if (b > 0) alis = b; if (a > 0) satis = a; }
+      if (ALISLAR.length) alisFiyatGor(d.e === 'aggTrade' ? parseFloat(d.p) : d.b !== undefined && d.e === undefined ? parseFloat(d.b) : 0);   // V29
       if (AL) defterIstek();
       istek();
   }
@@ -822,6 +824,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       L.push({ k: 'm', f: M, renk: '#6b7787', yazi: 'Maliyet', ek: '' });
       if (ST > 0) L.push({ k: 's', f: ST, renk: '#f0a040', yazi: 'Stop', ek: '' });
     }
+    ALISLAR.slice(0, 5).forEach(function (a, i) {   // V29: acik limit alis emirleri (Binance'teki gibi cizgi)
+      L.push({ k: 'a' + i, f: a.f, renk: MAVI, yazi: 'Limit alış', ek: alisDolmus(a) ? 'dolmuş olabilir' : (a.q > 0 ? tr(a.q, a.q >= 100 ? 0 : 2) + ' adet' : '') });
+    });
     var yeniC = {}, yeniO = {};
     L.forEach(function (c) {
       if (!(c.f > 0)) return;
@@ -1241,6 +1246,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
     if (!gitti) { hata('Limit emri gönderilemedi. Binance uygulamasından verebilirsin.'); boyut(); return; }
     limGonderildi = Date.now(); limDurum(); titret('medium');
+    try { var b_ = bosYazi(); alisEkle(fy, b_ ? b_.u * LIM.yzd / 100 / fy : 0); } catch (e) {}   // V29: grafikte limit alis cizgisi
     hata('✅ Limit emri bota gitti (' + (LIM.t === 'p' ? tr(fy, D) : LIM.t === 'q1' ? 'Queue 1' : 'Queue 5') + ', boş USDT %' + LIM.yzd
       + '). Fiyatı bot o an defterden alır; sonuç ve ❌ İptal bot sohbetinde.'
       + (KAR !== KAR0 ? ' Seçtiğin kâr (%' + tr(KAR, KAR % 1 ? 1 : 0) + ') yalnız Hızlı Al için; limit alım genel kârla (%' + tr(KAR0, KAR0 % 1 ? 1 : 0) + ') takibe girer.' : ''), true);
@@ -1278,6 +1284,37 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // tokenlari haric) ve 24 sa hacim (441 B · 1,65 M, turuncu; Binance miniTicker, canli). Sira 10 sn'de bir: tum fiyatlar tek istek
   // (ticker/price); acilislar ve coin listesi 🚀 Canlı ile ortak telefon kaydindan (yoksa bir kez Binance'ten).
   var hac24Deger = 0;
+  // ================= V29 LİMİT ALIŞ ÇİZGİLERİ (kullanici 15.12) =================
+  // Binance'teki gibi: acik limit alis emri grafikte mavi kesik cizgi 'Limit alış'. Kaynak: (1) bot, Binance'teki acik alis emirlerini
+  // 2 dk'da bir okur ve ekran baglantisina koyar (ab = fiyatxkalan, abt = zaman); (2) bu ekrandan Limit Al'a basinca hemen eklenir
+  // (telefonda 6 sa saklanir). Bot bilgisi daha yeniyse onun listesi esas (iptal/dolan emirler duser). Ekran acikken iptal/dolum
+  // kesin bilinemez: fiyat cizgiye indiyse 'dolmuş olabilir' yazar.
+  var MAVI = '#3b9cff', ALISLAR = [];
+  function alislarYukle() {
+    if (!SYM) return;
+    var abt = sayiAl('abt') * 1000, bot = [], yerel = [];
+    String(P.ab || '').split('_').forEach(function (x) { var p_ = x.split('x'), f = parseFloat(p_[0]), q = parseFloat(p_[1]); if (f > 0) bot.push({ f: f, q: q > 0 ? q : 0, t: abt, k: 'bot' }); });
+    try { yerel = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || []; } catch (e) { yerel = []; }
+    yerel = yerel.filter(function (y) { return y && y.f > 0 && Date.now() - y.t < 6 * 3600000 && !(abt > 0 && y.t < abt); });
+    ALISLAR = bot.concat(yerel.filter(function (y) { return !bot.some(function (b) { return Math.abs(b.f - y.f) < TK / 2; }); }));
+    window.__alislar = ALISLAR;
+  }
+  function alisEkle(f, q) {
+    var yerel = [];
+    try { yerel = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || []; } catch (e) { yerel = []; }
+    yerel = yerel.filter(function (y) { return y && Date.now() - y.t < 6 * 3600000 && Math.abs(y.f - f) >= TK / 2; });
+    yerel.push({ f: f, q: q > 0 ? q : 0, t: Date.now(), k: 'sayfa' });
+    try { localStorage.setItem('canli_lal_' + SYM, JSON.stringify(yerel.slice(-5))); } catch (e) {}
+    alislarYukle(); istek();
+  }
+  function alisDolmus(a) {   // emirden SONRA fiyat cizginin altina indiyse (alttan islem / en iyi alis altta: emir defterde yok)
+    if (a.min > 0 && a.min < a.f - TK / 2) return true;
+    var t0 = Math.floor((a.t || 0) / 60000) * 60000;
+    for (var i = m1.length - 1; i >= 0 && m1[i].t > t0; i--) if (m1[i].l < a.f - TK / 2) return true;
+    return false;
+  }
+  function alisFiyatGor(p) { if (p > 0) for (var i = 0; i < ALISLAR.length; i++) if (!(ALISLAR[i].min > 0) || p < ALISLAR[i].min) ALISLAR[i].min = p; }
+  alislarYukle();
   // V28 (kullanici 15.12): bot net kar acikken (nk = her yon komisyon) hedef = fiyat x (1 + k + f) / (1 - f), adima yukari
   var NK = Math.max(0, Math.min(0.01, parseFloat(P.nk) || 0));
   function hedefF(ref, k) {
