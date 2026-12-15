@@ -251,6 +251,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V24 (kullanici 15.12): al ekraninda grafikteki Hedef cizgisi ve yazilari tepe rengi (turuncu-sari), yesil mumlarla karismasin.
   // V23 (kullanici 15.12): al ekraninda Hedef en ustte; Hizli Al limit bolumunun altinda, onun altinda kar, en altta bilgi kutulari.
   // V22 (kullanici 14.12): al ekraninda kar dugmeleri geri geldi: hizli Al'in hemen ustunde (secilen kar yalniz hizli Al'a gider).
   // V21 (kullanici 14.12): al ekrani Binance'teki gibi: grafigin altinda solda Limit Al (Queue 1/5/elle fiyat, kaydirici), sagda
@@ -805,7 +806,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // yatay cizgiler (botun hedefi, maliyet, stop, iz; al ekraninda hedef)
     var gunEk = function (x) { return gunAcilis > 0 && x > 0 ? 'gün ' + yz((x / gunAcilis - 1) * 100, 1) : ''; };
     var L = [];
-    if (AL) { var refA = satis > 0 ? satis : (b > 0 ? b : son.c); if (refA > 0) L.push({ k: 'h', f: refA * (1 + KAR / 100), renk: YESIL, yazi: 'Hedef', ek: gunEk(refA * (1 + KAR / 100)) }); }
+    if (AL) { var refA = satis > 0 ? satis : (b > 0 ? b : son.c); if (refA > 0) L.push({ k: 'h', f: refA * (1 + KAR / 100), renk: '#f0a040', yazi: 'Hedef', ek: gunEk(refA * (1 + KAR / 100)) }); }
     else {
       if (HT === 'iz') L.push({ k: 'h', f: IZ, renk: YESIL, yazi: 'İz koruma', ek: gunEk(IZ) });
       else L.push({ k: 'h', f: H, renk: YESIL, yazi: HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), ek: gunEk(H) });
