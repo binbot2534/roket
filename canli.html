@@ -254,6 +254,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V27 (kullanici 15.12): Limit Al bakiye yuzunden kapanmaz (bot emir aninda gercek bakiyeyi okur); 1 dk'dan eski bakiye gosterilmez.
   // V26 (kullanici 15.12): coin adinin yanindaki hacim bugunku (UTC 00) hacim; al ekraninda alttaki kutu '24 sa hacim'.
   // V25 (kullanici 15.12): coin adinin yaninda yukselenler sirasi (S3) ve 24 sa hacim (441 B / 1,65 M).
   // V24 (kullanici 15.12): al ekraninda grafikteki Hedef cizgisi ve yazilari tepe rengi (turuncu-sari), yesil mumlarla karismasin.
@@ -1177,7 +1178,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   }
   function bosYazi() {   // botun en son okudugu bos USDT (yaklasik; emir aninda bot yeniden okur)
     if (!USDT_VAR) return null;
-    var yas = USDT_T > 0 ? (Date.now() - USDT_T) / 60000 : 0;
+    var yas = USDT_T > 0 ? (Date.now() - USDT_T) / 60000 : 99;
+    if (yas > 1) return null;   // V27: 1 dk'dan eski bakiye gosterilmez (satis/alim sonrasi yaniltir); bot emir aninda okur
     return { u: USDT_BOS, yas: yas };
   }
   function yazD(id, t) { var e = $(id); if (e.textContent !== t) e.textContent = t; }
@@ -1192,11 +1194,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var dm = $('ray').querySelectorAll('.dm'); for (var i = 0; i < dm.length; i++) dm[i].className = 'dm' + (LIM.yzd >= i * 25 ? ' on' : '');
     }
     if (b) {
-      yazD('bosEt', b.yas >= 2 ? 'Boş (' + Math.round(b.yas) + ' dk önce)' : 'Boş');
+      yazD('bosEt', 'Boş');
       yazD('bos', tr(b.u, 2) + ' USDT'); yazD('top', tr(tut, 2) + ' USDT');
       var q_ = fy > 0 ? tut / fy : 0; yazD('mik', q_ > 0 ? tr(q_, q_ >= 100 ? 0 : q_ >= 1 ? 2 : 4) + ' ' + COIN : '-');
     } else {
-      yazD('bosEt', 'Boş'); yazD('bos', 'bot bakar'); yazD('top', '%' + LIM.yzd + ' boş USDT'); yazD('mik', '-');
+      yazD('bosEt', 'Boş'); yazD('bos', 'bot emirde bakar'); yazD('top', '%' + LIM.yzd + ' boş USDT'); yazD('mik', '-');
     }
     limDurum();
   }
@@ -1208,7 +1210,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     else if (limGonderildi && Date.now() - limGonderildi < 3000) yazi = 'Gönderildi ✓';
     else if (LIM.yzd < 1) yazi = 'Tutar seç';
     else if (!(fy > 0)) yazi = LIM.t === 'p' ? 'Fiyat yaz' : 'Defter bekleniyor…';
-    else if (b && b.u * LIM.yzd / 100 < 6) yazi = 'Tutar 6 $\'dan az';
     else if (LIM.t === 'p' && la > 0 && fy > la * 1.03) yazi = 'Fiyat çok yüksek';
     else kapali = false;
     if (d.disabled !== kapali) d.disabled = kapali;
