@@ -84,6 +84,8 @@ body.bayat #cv,body.bayat #gSag{opacity:.45}
 .karSatir button.ke b{display:block;color:var(--yazi);font-size:14px}
 .karSatir button.ke.geri b{color:var(--turuncu)}
 .karSatir button.pm{flex:none;width:44px;font-size:20px;color:var(--turuncu)}
+.karSatir button.mal{flex:1.9;font-size:12.5px;color:var(--turuncu)}   /* V31: Maliyete */
+.karSatir button.mal.sec{color:#0b0f14}
 .karSatir button.bekle{border-color:var(--turuncu)}
 .karSatir button.sec{background:var(--yesil);border-color:var(--yesil);color:#0b0f14}
 .karSatir button:active{opacity:.75}
@@ -254,6 +256,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V31 (kullanici 15.12): pozisyon ekraninin kar satirinda %9 yerine 'Maliyete' (hedef = maliyet + komisyon; bot V16.50, kar_<coin>_m_<kod>).
   // V30 (kullanici 15.12): pozisyon ekraninda da hedef/iz sari (#f0a040), stop kirmizi, maliyet daha belirgin gri (#aeb8c4).
   // V29 (kullanici 15.12): acik limit alis emirleri grafikte mavi 'Limit alış' cizgisi (bot ab + bu ekrandan verilenler).
   // V28 (kullanici 15.12): al ekranindaki hedef botun net kar hesabiyla ayni (nk parametresi).
@@ -416,11 +419,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   $('m1e').id = 'hedefEt';   // eski adla da bulunur (testler)
 
   // ---- V12 kar dugmeleri ----
-  function karBicim(k) { return '%' + tr(k, k % 1 ? 1 : 0); }
+  var MAL = 0.01;   // V31: 'Maliyete' = kar %0,01 (bot hedefi maliyet + komisyon)
+  function karBicim(k) { return k > 0 && k < 0.5 ? 'Maliyet' : '%' + tr(k, k % 1 ? 1 : 0); }
   function karHedef(k) {   // pozisyon: botun o kardaki hedefi (link verir; yoksa maliyet x (1+k), tike yuvarli)
     var i = KSEC.indexOf(k), x = i >= 0 ? KH[i] : 0;
     if (x > 0) return x;
     if (k === G && GH > 0) return GH;
+    if (k > 0 && k < 0.5 && M > 0) return Math.ceil(M * (1 + k / 100 + 0.00075) / (1 - 0.00075) / TK - 1e-6) * TK;   // V31: Maliyete
     return M > 0 ? Math.round(M * (1 + k / 100) / TK) * TK : 0;
   }
   function merdiven(hc, n) {   // botun hedef emirleri (V18 = bot V16.38): hedefin 4 ve 2 adim alti, kendisi, 1 ve 2 adim ustu
@@ -440,7 +445,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       $('karEt').title = geri ? 'Genel kâra (' + karBicim(G) + ') dön' : 'Şu anki kâr';
     }
     Array.prototype.forEach.call(satir.querySelectorAll('button[data-k]'), function (b) {
-      var bk = +b.getAttribute('data-k'); b.className = (BEK != null ? bk === BEK : bk === SECK) ? (BEK != null ? 'sec bekle' : 'sec') : '';
+      var bk = +b.getAttribute('data-k'); b.className = ((BEK != null ? bk === BEK : bk === SECK) ? (BEK != null ? 'sec bekle' : 'sec') : '') + (bk === MAL ? ' mal' : '');
     });
     window.__kar = { sec: SECK, H: H, EP: EP.slice(), gizli: gizle, ks: KSEC.slice(), geri: geri, bek: BEK };
   }
@@ -450,7 +455,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   }
   function titret(tur) { try { var tg = TG(); tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(tur || 'light'); } catch (e) {} }
   function karGonder(k) {
-    var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + k + '_' + NONCE, gitti = false;
+    var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + (k > 0 && k < 0.5 ? 'm' : k) + '_' + NONCE, gitti = false;   // V31: m = maliyete
     window.__karLink = link;
     try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
     if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
@@ -466,14 +471,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Kâr') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
     boyut();
   }
-  var ORTA = [6, 7, 8, 9], KAR_MIN = 1, KAR_MAX = 50;   // V14: − 6 7 8 9 +
+  var ORTA = AL ? [6, 7, 8, 9] : [6, 7, 8, MAL], KAR_MIN = 1, KAR_MAX = 50;   // V14: − 6 7 8 9 +; V31: pozisyonda 9 yerine Maliyete
   function dugme(etiket, k, pm) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = etiket;
     if (pm) { b.setAttribute('data-pm', String(pm)); b.className = 'pm'; b.setAttribute('aria-label', pm > 0 ? 'Kârı 1 artır' : 'Kârı 1 azalt'); }
     else b.setAttribute('data-k', String(k));
     $('karSatir').appendChild(b);
   }
-  dugme('−', 0, -1); ORTA.forEach(function (k) { dugme(karBicim(k), k, 0); }); dugme('+', 0, 1);
+  dugme('−', 0, -1); ORTA.forEach(function (k) { dugme(k === MAL ? 'Maliyete' : karBicim(k), k, 0); }); dugme('+', 0, 1);
   var BEK = null, bekZaman = null;
   function bekIptal() { BEK = null; if (bekZaman) { clearTimeout(bekZaman); bekZaman = null; } }
   function bekKur() {
@@ -497,7 +502,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var pm = +bt.getAttribute('data-pm') || 0;
     if (pm) {   // − / + : 1 puan
       var taban = AL ? KAR : (BEK != null ? BEK : SECK);
-      var yeni = Math.max(KAR_MIN, Math.min(KAR_MAX, Math.round(taban) + pm));
+      var yeni = Math.max(KAR_MIN, Math.min(KAR_MAX, (taban < 0.5 ? 0 : Math.round(taban)) + pm));   // V31: Maliyete'den + → %1
       if (yeni === taban) return;
       titret();
       if (AL) { KAR = yeni; SECK = yeni; alKarYaz(); karYaz(); ciz(); return; }
