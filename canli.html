@@ -273,6 +273,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V40 (kullanici 19.12, bot V16.67): 🔁 tur'da bugunku %12 siniri kaldirildi (coin %12'yi gecince de 🔁 kalir). Baska degisiklik yok.
   // V39 (kullanici 19.12, bot V16.65): 🔁 yaninda ⤴️ = yatay tabandan kirilim: onceki 4 gunun ilk 3'unde tepeler yatay/alcalan (hicbiri
   //   ilk gunun tepesini %3'ten fazla gecmemis; dun bakilmaz), tur sarti hepsinin asildigini zaten ister. Raporlar: NMR, LISTA, VIRTUAL
   //   girer, AERO (3. gun +%10,8) girmez. Ek istek yok (ONC).
@@ -1565,7 +1566,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
-      + '<div class="lsNot">🔁 tur: önceki 4 günün tepesi (her gün en az +%0,3) sonradan aşıldı, bugün tepe &lt; %12 (bottaki tur ile aynı). '
+      + '<div class="lsNot">🔁 tur: önceki 4 günün tepesi (her gün en az +%0,3) sonradan aşıldı (bottaki tur ile aynı). '
       + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
       + '⤴️ yatay tabandan kırılım: önceki 4 günün ilk 3\'ünde tepeler yatay/alçalan (ilk günün en fazla %3 üstü), sonra hepsi aşıldı. '
       + '⏳ yavaş tırmanış: günün tepesine son +%3 2 saatten uzun sürdü (bottaki hareket/tur ile aynı; bilgi).</div>'
@@ -1693,12 +1694,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       }, function () {}).then(function () { delete dogSuruyor[s]; });
     }
     // V34: tur (bot tur_tara ile ayni): onceki 4 gunun her birinin tepesi (acilisina gore) >= %0,3 ve o tepe sonradan asildi
-    // (dunku icin bugunku tepe), bugunku tepe < %12. 💧 4 gun hacim medyani < 200 B$, 🐢 4 gun tepe medyani < %2.
+    // (dunku icin bugunku tepe); V40: %12 siniri yok. 💧 4 gun hacim medyani < 200 B$, 🐢 4 gun tepe medyani < %2.
     function medyan(L) { var a = L.slice().sort(function (x, y) { return x - y; }); return (a[1] + a[2]) / 2; }
     function tur(s) {
       var c = ONC[s], o0 = AC[s]; if (!c || c.yok || !(o0 > 0)) return '';
       var h0 = Math.max(TH[s] || 0, FY[s] || 0); if (!(h0 > 0)) return '';
-      if ((h0 / o0 - 1) * 100 >= 12 - 1e-9) return '';
       var tp = [];
       for (var i = 0; i < 4; i++) {
         tp.push((c.h[i] / c.o[i] - 1) * 100);
