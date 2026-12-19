@@ -270,6 +270,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V36 (kullanici 19.12): limit alis cizgileri birikmesin: ekrandan verilen emrin cizgisi telefonda en fazla 30 dk (eskiden 6 sa);
+  //   'dolmuş olabilir' cizgisi 2 dk sonra silinir; 🚀 listesinden acilan al ekranina bot acik emirleri verir (abl -> ab/abt).
   // V35 (kullanici 19.12, TR bot V3.2): ayni sayfa Binance TR (TRY ciftleri) icin: adreste x=tr -> TRY ciftleri, TL yazilari, TR botu
   //   baglantilari (Al / kar / Limit Al / Hepsini sat ayni yollar), 🚀 liste TRY ciftleri (ayri telefon kaydi), al ekraninda 5 gun raporu yok.
   //   x=tr yoksa her sey V34 ile birebir ayni.
@@ -910,6 +912,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       L.push({ k: 'm', f: M, renk: '#aeb8c4', yazi: 'Maliyet', ek: '' });   // V30: daha belirgin gri
       if (ST > 0) L.push({ k: 's', f: ST, renk: KIRMIZI, yazi: 'Stop', ek: '' });   // V30: stop kirmizi
     }
+    var simdiA = Date.now(), silA = false;   // V36: 'dolmuş olabilir' cizgisi 2 dk sonra kalkar
+    ALISLAR = ALISLAR.filter(function (a) {
+      if (!alisDolmus(a)) return true;
+      if (!a.dolT) a.dolT = simdiA;
+      if (simdiA - a.dolT >= ALIS_DOLU) { silA = true; return false; }
+      return true;
+    });
+    if (silA) alisYerelSil();
     ALISLAR.slice(0, 5).forEach(function (a, i) {   // V29: acik limit alis emirleri (Binance'teki gibi cizgi)
       L.push({ k: 'a' + i, f: a.f, renk: MAVI, yazi: 'Limit alış', ek: alisDolmus(a) ? 'dolmuş olabilir' : (a.q > 0 ? tr(a.q, a.q >= 100 ? 0 : 2) + ' adet' : '') });
     });
@@ -1375,20 +1385,20 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // 2 dk'da bir okur ve ekran baglantisina koyar (ab = fiyatxkalan, abt = zaman); (2) bu ekrandan Limit Al'a basinca hemen eklenir
   // (telefonda 6 sa saklanir). Bot bilgisi daha yeniyse onun listesi esas (iptal/dolan emirler duser). Ekran acikken iptal/dolum
   // kesin bilinemez: fiyat cizgiye indiyse 'dolmuş olabilir' yazar.
-  var MAVI = '#3b9cff', ALISLAR = [];
+  var MAVI = '#3b9cff', ALISLAR = [], ALIS_OMUR = 30 * 60000, ALIS_DOLU = 120000;   // V36
   function alislarYukle() {
     if (!SYM) return;
     var abt = sayiAl('abt') * 1000, bot = [], yerel = [];
     String(P.ab || '').split('_').forEach(function (x) { var p_ = x.split('x'), f = parseFloat(p_[0]), q = parseFloat(p_[1]); if (f > 0) bot.push({ f: f, q: q > 0 ? q : 0, t: abt, k: 'bot' }); });
     try { yerel = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || []; } catch (e) { yerel = []; }
-    yerel = yerel.filter(function (y) { return y && y.f > 0 && Date.now() - y.t < 6 * 3600000 && !(abt > 0 && y.t < abt); });
+    yerel = yerel.filter(function (y) { return y && y.f > 0 && Date.now() - y.t < ALIS_OMUR && !(abt > 0 && y.t < abt); });
     ALISLAR = bot.concat(yerel.filter(function (y) { return !bot.some(function (b) { return Math.abs(b.f - y.f) < TK / 2; }); }));
     window.__alislar = ALISLAR;
   }
   function alisEkle(f, q) {
     var yerel = [];
     try { yerel = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || []; } catch (e) { yerel = []; }
-    yerel = yerel.filter(function (y) { return y && Date.now() - y.t < 6 * 3600000 && Math.abs(y.f - f) >= TK / 2; });
+    yerel = yerel.filter(function (y) { return y && Date.now() - y.t < ALIS_OMUR && Math.abs(y.f - f) >= TK / 2; });
     yerel.push({ f: f, q: q > 0 ? q : 0, t: Date.now(), k: 'sayfa' });
     try { localStorage.setItem('canli_lal_' + SYM, JSON.stringify(yerel.slice(-5))); } catch (e) {}
     alislarYukle(); istek();
@@ -1398,6 +1408,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var t0 = Math.floor((a.t || 0) / 60000) * 60000;
     for (var i = m1.length - 1; i >= 0 && m1[i].t > t0; i--) if (m1[i].l < a.f - TK / 2) return true;
     return false;
+  }
+  function alisYerelSil() {   // V36: ALISLAR'da kalmayan cizgiler telefon kaydindan da silinir
+    try {
+      var y = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || [];
+      y = y.filter(function (x) { return ALISLAR.some(function (a) { return Math.abs(a.f - x.f) < TK / 2; }); });
+      localStorage.setItem('canli_lal_' + SYM, JSON.stringify(y));
+    } catch (e) {}
+    window.__alislar = ALISLAR;
   }
   function alisFiyatGor(p) { if (p > 0) for (var i = 0; i < ALISLAR.length; i++) if (!(ALISLAR[i].min > 0) || p < ALISLAR[i].min) ALISLAR[i].min = p; }
   alislarYukle();
@@ -1813,6 +1831,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (P.u != null && P.u !== '') Q.push(['u', P.u], ['ut', P.ut || '']);
       if (P.nk) Q.push(['nk', P.nk]);   // V28: net kar   // V21: botun okudugu bos USDT (Limit Al tahmini)
       if (TRM) { Q.push(['x', 'tr']); if (P.ur) Q.push(['ur', P.ur]); }   // V35
+      if (P.abt) {   // V36: botun okudugu acik limit alis emirleri (listede yoksa o coinde emir yok -> eski cizgiler duser)
+        var abS = '';
+        String(P.abl || '').split(';').forEach(function (x) { var j = x.indexOf(':'); if (j > 0 && x.slice(0, j) === s) abS = x.slice(j + 1).replace(/,/g, '_'); });
+        Q.push(['ab', abS], ['abt', P.abt]);
+      }
       var h = '#' + Q.map(function (q) { return encodeURIComponent(q[0]) + '=' + encodeURIComponent(q[1]); }).join('&');
       try { sessionStorage.setItem('canli_liste' + LSK, LISTE_HASH); } catch (x) {}
       durdur(); window.__alAdres = h;
