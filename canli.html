@@ -273,6 +273,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V39 (kullanici 19.12, bot V16.65): 🔁 yaninda ⤴️ = yatay tabandan kirilim: onceki 4 gunun ilk 3'unde tepeler yatay/alcalan (hicbiri
+  //   ilk gunun tepesini %3'ten fazla gecmemis; dun bakilmaz), tur sarti hepsinin asildigini zaten ister. Raporlar: NMR, LISTA, VIRTUAL
+  //   girer, AERO (3. gun +%10,8) girmez. Ek istek yok (ONC).
   // V38 (kullanici 19.12, bot V16.64): 🚀 listesinde ⏳ yavas tirmanis: gunun (UTC 00) tepesine giden SON +%3 tirmanis 2 saatten uzun
   //   (tepeden geriye fiyatin tepe/1,03 altinda goruldugu son 5 dk mumu -> tepe; 48 sa icinde hic inmemisse de ⏳). Bot hareket/tur ile ayni.
   //   Coin basina 5 dk mum (48 sa) 10 dk'da bir, ayni anda en fazla 3 istek; mumdan sonra yeni tepe (canli) gelirse tepe = simdi.
@@ -1564,6 +1567,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
       + '<div class="lsNot">🔁 tur: önceki 4 günün tepesi (her gün en az +%0,3) sonradan aşıldı, bugün tepe &lt; %12 (bottaki tur ile aynı). '
       + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
+      + '⤴️ yatay tabandan kırılım: önceki 4 günün ilk 3\'ünde tepeler yatay/alçalan (ilk günün en fazla %3 üstü), sonra hepsi aşıldı. '
       + '⏳ yavaş tırmanış: günün tepesine son +%3 2 saatten uzun sürdü (bottaki hareket/tur ile aynı; bilgi).</div>'
       + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
     document.body.appendChild(kok);
@@ -1702,7 +1706,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var sonra = h0; for (var j = i + 1; j < 4; j++) sonra = Math.max(sonra, c.h[j]);
         if (!(sonra > c.h[i] * (1 + 1e-12))) return '';
       }
-      return '🔁' + (SIG > 0 && medyan(c.q) < SIG ? '💧' : '') + (medyan(tp) < 2 ? '🐢' : '');
+      var art = Math.max(c.h[1], c.h[2]) <= c.h[0] * 1.03 * (1 + 1e-12);   // V39 ⤴️ (bot TUR_TABAN_TOL 3)
+      return '🔁' + (art ? '⤴️' : '') + (SIG > 0 && medyan(c.q) < SIG ? '💧' : '') + (medyan(tp) < 2 ? '🐢' : '');
     }
     // V38 ⏳ hiz (bot _hiz_dk ile ayni): gunun tepesine giden son +%3 tirmanis (dk); 48 sa icinde %3 asagida yoksa -1; bilinmiyorsa null
     function hizIste(s) {   // kuyruga ekler (coin basina 10 dk'da bir; hatada 2 dk sonra)
