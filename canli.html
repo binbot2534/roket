@@ -273,6 +273,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V38 (kullanici 19.12, bot V16.64): 🚀 listesinde ⏳ yavas tirmanis: gunun (UTC 00) tepesine giden SON +%3 tirmanis 2 saatten uzun
+  //   (tepeden geriye fiyatin tepe/1,03 altinda goruldugu son 5 dk mumu -> tepe; 48 sa icinde hic inmemisse de ⏳). Bot hareket/tur ile ayni.
+  //   Coin basina 5 dk mum (48 sa) 10 dk'da bir, ayni anda en fazla 3 istek; mumdan sonra yeni tepe (canli) gelirse tepe = simdi.
   // V37 (kullanici 19.12): Binance TR'de de olan coinlerin adinin yaninda sari 'B' (🚀 listesi, al ve pozisyon ekrani). Kaynak: sayfanin zaten
   //   okudugu Binance coin listesi (exchangeInfo): coinin TRY cifti varsa (Binance TR'nin ortak defteri). TR ekraninda (x=tr) gosterilmez.
   // V36 (kullanici 19.12): limit alis cizgileri birikmesin: ekrandan verilen emrin cizgisi telefonda en fazla 30 dk (eskiden 6 sa);
@@ -1560,7 +1563,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
       + '<div class="lsNot">🔁 tur: önceki 4 günün tepesi (her gün en az +%0,3) sonradan aşıldı, bugün tepe &lt; %12 (bottaki tur ile aynı). '
-      + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2.</div>'
+      + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
+      + '⏳ yavaş tırmanış: günün tepesine son +%3 2 saatten uzun sürdü (bottaki hareket/tur ile aynı; bilgi).</div>'
       + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
     document.body.appendChild(kok);
     var satirlar = $('lsSatirlar'), SAT = [];
@@ -1600,6 +1604,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // ---- veri ----
     var EV = null, evrenZaman = 0;   // SYM -> {c: coin, tk: fiyat adimi, d: ondalik}
     var GUN = gunMs(), AC = {}, DOG = {}, FY = {}, HC = {}, UST = [], sonFiyat = 0;
+    var HZ = {}, hzSira = {}, hzSuruyor = 0, hzBekle = [];   // V38: HZ[s] = {t, m: [[acilis ms, tepe, dip] 5 dk]} ya da {t, hata}
     var ONC = {}, TH = {};   // V34: ONC[s] = {o,h,q: onceki 4 gun (1g mum)}, TH[s] = bugunku tepe (tradingDay)
     function evrenKur(L) {
       var e = {};
@@ -1699,9 +1704,39 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       }
       return '🔁' + (SIG > 0 && medyan(c.q) < SIG ? '💧' : '') + (medyan(tp) < 2 ? '🐢' : '');
     }
+    // V38 ⏳ hiz (bot _hiz_dk ile ayni): gunun tepesine giden son +%3 tirmanis (dk); 48 sa icinde %3 asagida yoksa -1; bilinmiyorsa null
+    function hizIste(s) {   // kuyruga ekler (coin basina 10 dk'da bir; hatada 2 dk sonra)
+      var x = HZ[s], n = Date.now();
+      if (hzSira[s] || (x && n - x.t < (x.hata ? 120000 : 600000))) return;
+      hzSira[s] = 1; hzBekle.push(s); hizPompa();
+    }
+    function hizPompa() {   // ayni anda en fazla 3 istek; biten istek siradakini baslatir
+      while (hzSuruyor < 3 && hzBekle.length) {
+        hzSuruyor++;
+        (function (s, gun) {
+          sirayla('/api/v3/klines?symbol=' + encodeURIComponent(s) + '&interval=5m&limit=576', 8000).then(function (k) {
+            if (gun !== GUN) return;
+            var m = []; (k || []).forEach(function (y) { m.push([+y[0], +y[2], +y[3]]); });
+            HZ[s] = { t: Date.now(), m: m };
+          }, function () { HZ[s] = { t: Date.now(), hata: 1 }; }).then(function () { delete hzSira[s]; hzSuruyor--; hizPompa(); });
+        })(hzBekle.shift(), GUN);
+      }
+    }
+    function hizDk(s) {
+      var x = HZ[s]; if (!x || !x.m || !x.m.length) return null;
+      var m = x.m, ip = -1, H = 0, i;
+      for (i = 0; i < m.length; i++) if (m[i][0] >= GUN && m[i][1] > H) { H = m[i][1]; ip = i; }
+      var tp = ip >= 0 ? m[ip][0] : 0, th = Math.max(TH[s] || 0, FY[s] || 0);
+      if (th > H * (1 + 1e-9)) { H = th; ip = m.length - 1; tp = Math.max(m[ip][0], Math.floor(Date.now() / 300000) * 300000); }   // mumdan sonra yeni tepe
+      if (ip < 0 || !(H > 0)) return null;
+      var esik = H / 1.03;
+      for (i = ip; i >= 0; i--) if (m[i][2] <= esik) return Math.round((tp - m[i][0]) / 60000);
+      return -1;
+    }
+    function hizYavas(s) { var d = hizDk(s); return d !== null && (d < 0 || d > 120); }
     function gunKontrol() {
       var g = gunMs();
-      if (g !== GUN) { GUN = g; AC = {}; DOG = {}; ONC = {}; TH = {}; HC = {}; dogDeneme = {}; BOZUK = {}; acSuruyor = false; acilisEksik(); return; }   // UTC 00 (TR 03:00): yeni gun
+      if (g !== GUN) { GUN = g; AC = {}; DOG = {}; ONC = {}; TH = {}; HC = {}; HZ = {}; dogDeneme = {}; BOZUK = {}; acSuruyor = false; acilisEksik(); return; }   // UTC 00 (TR 03:00): yeni gun
       if (Date.now() - evrenZaman > 30 * 60000 && Date.now() - evrenDeneme > 60000) evrenYukle();   // yeni listelenenler
       if (Date.now() - sonEksik > (Date.now() - GUN < 3600000 ? 60000 : 300000)) acilisEksik();
     }
@@ -1739,14 +1774,15 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (r.ad.textContent !== e.c) r.ad.textContent = e.c;
         var trv = !TRM && !!TRB[e.c]; if (r.trbV !== trv) { r.trb.className = 'trB' + (trv ? ' var' : ''); r.trbV = trv; }   // V37
         r.fiyat.textContent = tr(FY[s], e.d);
-        var ti = tur(s), ht = (ti ? ti + ' ' : '') + (HC[s] >= 0 ? hacimYaz(HC[s]) : '–');   // V34
+        hizIste(s);   // V38
+        var ti = tur(s) + (hizYavas(s) ? '⏳' : ''), ht = (ti ? ti + ' ' : '') + (HC[s] >= 0 ? hacimYaz(HC[s]) : '–');   // V34; V38 ⏳
         if (r.hac.textContent !== ht) r.hac.textContent = ht;
         r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
         r.yz.className = 'lsYuzde sayi' + (y < 0 ? ' eksi' : '');
       }
       btcYaz();   // V32
       if (UST.length && !ilkCizim) { ilkCizim = true; lnot(''); }
-      window.__liste = UST.map(function (x) { return [x[0], +x[1].toFixed(4), FY[x[0]], HC[x[0]], !!DOG[x[0]], tur(x[0])]; });
+      window.__liste = UST.map(function (x) { return [x[0], +x[1].toFixed(4), FY[x[0]], HC[x[0]], !!DOG[x[0]], tur(x[0]), hizDk(x[0])]; });
     }
 
     // ---- canli dongu: fiyat ~1 sn, hacim (UTC 00) 15 sn (liste kucultulunce / ekran kapaninca durur) ----
