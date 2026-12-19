@@ -191,6 +191,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsAd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lsAd b{font-size:17px;letter-spacing:.01em}
 .lsAd span{font-size:12px;color:var(--soluk);margin-left:3px}
+/* V37: Binance TR'de de olan coin (Binance'te TRY cifti var) -> adin yaninda sari B */
+.trB{display:none;font-style:normal;font-size:10px;font-weight:800;color:#f0b90b;border:1px solid #f0b90b;border-radius:4px;padding:0 3px;margin-left:4px;line-height:13px;vertical-align:2px}
+.trB.var{display:inline-block}
 .lsHac{font-size:12.5px;color:var(--soluk);margin-top:3px}
 .lsFiyat{font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
@@ -202,7 +205,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 </head>
 <body>
 <div class="ust">
-  <div class="coin"><b id="coin">-</b><span>/ USDT</span><b class="sira sayi" id="sira"></b><b class="hac24 sayi" id="hac24"></b></div>
+  <div class="coin"><b id="coin">-</b><i class="trB" id="trB" title="Binance TR'de de var">B</i><span>/ USDT</span><b class="sira sayi" id="sira"></b><b class="hac24 sayi" id="hac24"></b></div>
   <div class="canli kapali" id="baglanti"><span class="nokta" aria-hidden="true"></span><span id="baglantiYazi">BAĞLANIYOR</span></div>
 </div>
 <div class="fiyatSatir">
@@ -270,6 +273,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V37 (kullanici 19.12): Binance TR'de de olan coinlerin adinin yaninda sari 'B' (🚀 listesi, al ve pozisyon ekrani). Kaynak: sayfanin zaten
+  //   okudugu Binance coin listesi (exchangeInfo): coinin TRY cifti varsa (Binance TR'nin ortak defteri). TR ekraninda (x=tr) gosterilmez.
   // V36 (kullanici 19.12): limit alis cizgileri birikmesin: ekrandan verilen emrin cizgisi telefonda en fazla 30 dk (eskiden 6 sa);
   //   'dolmuş olabilir' cizgisi 2 dk sonra silinir; 🚀 listesinden acilan al ekranina bot acik emirleri verir (abl -> ab/abt).
   // V35 (kullanici 19.12, TR bot V3.2): ayni sayfa Binance TR (TRY ciftleri) icin: adreste x=tr -> TRY ciftleri, TL yazilari, TR botu
@@ -1431,7 +1436,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if ($('hac24').textContent !== t) $('hac24').textContent = t;
     window.__hac24 = x;
   }
-  var SR = { ev: null, ac: {}, gun: 0, stab: {}, hx: {}, fy: {}, sur: false, son: 0 };
+  var SR = { ev: null, ac: {}, gun: 0, stab: {}, hx: {}, fy: {}, sur: false, son: 0, trb: null };
+  function trbYaz() {   // V37
+    var el = $('trB'); if (!el) return;
+    var v = !TRM && !!(SR.trb && SR.trb[COIN.toUpperCase()]);
+    el.className = 'trB' + (v ? ' var' : ''); window.__trb = v;
+  }
   function srOku(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function srGetir(yol, ms) {
     return new Promise(function (coz, red) {
@@ -1452,6 +1462,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var g = Math.floor(Date.now() / 86400000) * 86400000;
     if (g !== SR.gun) { SR.gun = g; SR.ac = {}; }
     var a = srOku('canli_acilis' + LSK); if (a && a.g === g && a.a) for (var k in a.a) if (!(SR.ac[k] > 0)) SR.ac[k] = +a.a[k];
+    if (!SR.trb) {   // V37
+      var tb = srOku('canli_trb');
+      if (tb && tb.l && Date.now() - (+tb.t || 0) < 86400000) { SR.trb = {}; tb.l.forEach(function (c) { SR.trb[c] = 1; }); trbYaz(); }
+    }
     if (!SR.ev) {
       var e = srOku('canli_evren' + LSK);
       if (e && e.l && e.l.length >= (TRM ? 10 : 50) && Date.now() - (+e.t || 0) < 86400000) { SR.ev = {}; e.l.forEach(function (x) { SR.ev[x[0]] = String(x[1]); }); }
@@ -1459,8 +1473,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   }
   function srEvren() {
     return srGetir('/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING&showPermissionSets=false', 20000).then(function (j) {
-      var L = [];
+      var L = [], tb = {};
       ((j && j.symbols) || []).forEach(function (s_) {
+        if (s_ && s_.quoteAsset === 'TRY' && s_.status === 'TRADING' && s_.baseAsset) tb[s_.baseAsset] = 1;   // V37
         if (!s_ || s_.quoteAsset !== QA || s_.status !== 'TRADING' || s_.isSpotTradingAllowed === false || !s_.symbol) return;
         var tk = ''; (s_.filters || []).forEach(function (f) { if (f && f.filterType === 'PRICE_FILTER') tk = f.tickSize; });
         L.push([s_.symbol, s_.baseAsset, tk]);
@@ -1468,6 +1483,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (L.length < (TRM ? 10 : 50)) throw new Error('liste');
       SR.ev = {}; L.forEach(function (x) { SR.ev[x[0]] = String(x[1]); });
       try { localStorage.setItem('canli_evren' + LSK, JSON.stringify({ t: Date.now(), l: L })); } catch (e) {}
+      SR.trb = tb; trbYaz(); try { localStorage.setItem('canli_trb', JSON.stringify({ t: Date.now(), l: Object.keys(tb) })); } catch (e) {}
     });
   }
   function srAcilis() {   // eksik UTC 00 acilislari (🚀 Canlı ile ayni kayda yazilir)
@@ -1508,7 +1524,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function srDongu() {
     if (!SYM || document.hidden) { setTimeout(srDongu, 10000); return; }
     srHazirla();
-    var on = SR.ev ? Promise.resolve() : srEvren();
+    var on = SR.ev && SR.trb ? Promise.resolve() : srEvren();   // V37: B bilgisi yoksa da
     on.then(function () { return srAcilis(); }).then(function () { return srGetir('/api/v3/ticker/price', 8000); }).then(function (j) {
       if (Array.isArray(j)) for (var i = 0; i < j.length; i++) { var p_ = +j[i].price; if (p_ > 0) SR.fy[j[i].symbol] = p_; }
       srHesap();
@@ -1550,10 +1566,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var satirlar = $('lsSatirlar'), SAT = [];
     for (var i = 0; i < LS_N; i++) {
       var d = document.createElement('div'); d.className = 'lsSatir'; d.style.display = 'none';
-      d.innerHTML = '<div class="lsSol"><div class="lsAd"><b></b><span>/' + QA + '</span></div><div class="lsHac sayi"></div></div>'
+      d.innerHTML = '<div class="lsSol"><div class="lsAd"><b></b><i class="trB">B</i><span>/' + QA + '</span></div><div class="lsHac sayi"></div></div>'
         + '<div class="lsFiyat sayi"></div><button type="button" class="lsYuzde sayi"></button>';
       satirlar.appendChild(d);
-      SAT.push({ el: d, ad: d.querySelector('b'), hac: d.querySelector('.lsHac'), fiyat: d.querySelector('.lsFiyat'), yz: d.querySelector('.lsYuzde'), s: '' });
+      SAT.push({ el: d, ad: d.querySelector('b'), trb: d.querySelector('.trB'), hac: d.querySelector('.lsHac'), fiyat: d.querySelector('.lsFiyat'), yz: d.querySelector('.lsYuzde'), s: '' });
     }
     function lnot(m, uyari) { var n = $('lsNot'); n.textContent = m; n.className = 'lsNot' + (uyari ? ' uyari' : ''); n.style.display = m ? '' : 'none'; }
 
@@ -1590,6 +1606,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       L.forEach(function (x) { var tk = parseFloat(x[2]) || 0; e[x[0]] = { c: String(x[1]), tk: tk, d: tk > 0 ? Math.max(0, Math.min(10, Math.round(-Math.log10(tk)))) : 6 }; });
       EV = e;
     }
+    var TRB = {}, TRB_VAR = false;   // V37: Binance'te TRY cifti olan coinler (kayit varsa bos da olabilir)
+    (function () { var b = oku('canli_trb'); if (b && b.l && Date.now() - (+b.t || 0) < 86400000) { TRB_VAR = true; b.l.forEach(function (c) { TRB[c] = 1; }); } })();
     var _ev = oku('canli_evren' + LSK);   // telefonda saklanan liste (ilk acilis hizli); 30 dk'dan eskiyse arkada yenilenir
     if (_ev && _ev.l && _ev.l.length >= (TRM ? 10 : 50) && Date.now() - (+_ev.t || 0) < 86400000) { evrenKur(_ev.l); evrenZaman = +_ev.t || 0; }
     var _ac = oku('canli_acilis' + LSK);
@@ -1598,14 +1616,16 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function evrenYukle() {
       if (evrenSuruyor) return; evrenSuruyor = true; evrenDeneme = Date.now();
       yaris('/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING&showPermissionSets=false', 20000).then(function (j) {
-        var L = [];
+        var L = [], tb = {};
         ((j && j.symbols) || []).forEach(function (s) {
+          if (s && s.quoteAsset === 'TRY' && s.status === 'TRADING' && s.baseAsset) tb[s.baseAsset] = 1;   // V37
           if (!s || s.quoteAsset !== QA || s.status !== 'TRADING' || s.isSpotTradingAllowed === false || !s.symbol) return;
           var tk = '';
           (s.filters || []).forEach(function (f) { if (f && f.filterType === 'PRICE_FILTER') tk = f.tickSize; });
           L.push([s.symbol, s.baseAsset, tk]);
         });
         if (L.length < (TRM ? 10 : 50)) throw new Error('liste');
+        TRB = tb; TRB_VAR = true; yaz('canli_trb', { t: Date.now(), l: Object.keys(tb) });   // V37
         evrenKur(L); evrenZaman = Date.now(); yaz('canli_evren' + LSK, { t: evrenZaman, l: L });
         evrenSuruyor = false; acilisEksik(); sirala();
       }).catch(function () {
@@ -1717,6 +1737,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var s = x[0], e = EV[s], y = x[1];
         r.s = s; if (r.el.style.display === 'none') r.el.style.display = '';
         if (r.ad.textContent !== e.c) r.ad.textContent = e.c;
+        var trv = !TRM && !!TRB[e.c]; if (r.trbV !== trv) { r.trb.className = 'trB' + (trv ? ' var' : ''); r.trbV = trv; }   // V37
         r.fiyat.textContent = tr(FY[s], e.d);
         var ti = tur(s), ht = (ti ? ti + ' ' : '') + (HC[s] >= 0 ? hacimYaz(HC[s]) : '–');   // V34
         if (r.hac.textContent !== ht) r.hac.textContent = ht;
@@ -1843,7 +1864,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       location.reload();
     }
 
-    if (!EV) evrenYukle(); else { if (Date.now() - evrenZaman > 30 * 60000) evrenYukle(); acilisEksik(); }
+    if (!EV || !TRB_VAR) evrenYukle(); else { if (Date.now() - evrenZaman > 30 * 60000) evrenYukle(); acilisEksik(); }   // V37: B bilgisi yoksa liste yeniden
     basla();
   }
 
