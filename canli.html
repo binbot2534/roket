@@ -273,6 +273,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V46 (kullanici 20.12, bot V16.77, PHA/VET): dun tepe > onceki gun (en az %5 kalkti), bugun tepe > dun, fiyat > dunun tepesi VE
+  //   fiyat bugunun tepesinden en fazla %3 asagida (tepeden donen 🔁 kaybeder).
   // V45 (kullanici 20.12, bot V16.76): bugunun tepesi dunden YUKSEK yeter (V44'teki en az %3 kalkti); diger iki sart ayni.
   // V44 (kullanici 20.12, bot V16.75, daha secici): 🔁 = dunun tepesi onceki gunden en az %5, bugunun tepesi (canli) dunden en az %3
   //   yuksek VE fiyat su an dunun tepesinin ustunde (altina inerse 🔁 gider). V43: son 2 gun tepe artti (her artis).
@@ -1579,7 +1581,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
-      + '<div class="lsNot">🔁 tur: dünün tepesi önceki günden en az %5, bugünün tepesi dünden yüksek ve fiyat şu an dünün tepesinin üstünde. '
+      + '<div class="lsNot">🔁 tur: son 2 gün tepe arttı, fiyat dünün tepesinin üstünde ve bugünün tepesinden en fazla %3 aşağıda. '
       + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
       + '📐 yatay tabandan kırılım: önceki 4 günün ilk 3\'ünde tepeler yatay/alçalan (ilk günün en fazla %3 üstü), sonra hepsi aşıldı. '
       + '⤴️ günün tepesi şu anki 15 dk mumunda (:00/:15/:30/:45; tur\'dan bağımsız). '
@@ -1725,7 +1727,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var h0 = Math.max(TH[s] || 0, FY[s] || 0); if (!(h0 > 0)) return '';
       var tp = [];
       for (var i = 0; i < 4; i++) tp.push((c.h[i] / c.o[i] - 1) * 100);   // rapordaki 'Tepe %' (🐢 icin)
-      if (!(c.h[3] >= c.h[2] * 1.05 * (1 - 1e-12) && h0 > c.h[3] * (1 + 1e-12) && FY[s] > c.h[3] * (1 + 1e-12))) return '';   // V45 (bot V16.76; TUR_DUN_ARTIS 5)
+      if (!(c.h[3] > c.h[2] * (1 + 1e-12) && h0 > c.h[3] * (1 + 1e-12) && FY[s] > c.h[3] * (1 + 1e-12) && FY[s] >= h0 * 0.97 * (1 - 1e-12))) return '';   // V46 (bot V16.77; TUR_TEPE_YAKIN 3)
       var art = Math.max(c.h[1], c.h[2]) <= c.h[0] * 1.03 * (1 + 1e-12);   // V39 kirilim (V42: simge 📐; bot TUR_TABAN_TOL 3)
       return '🔁' + (art ? '📐' : '') + (SIG > 0 && medyan(c.q) < SIG ? '💧' : '') + (medyan(tp) < 2 ? '🐢' : '');
     }
