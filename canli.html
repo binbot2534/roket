@@ -209,8 +209,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .ls5 .art{color:var(--yesil)} .ls5 .eks{color:var(--kirmizi)}
 .lsSuz{display:flex;align-items:center;gap:8px;padding:0 16px 10px}
 .lsSuz button{height:32px;padding:0 14px;border:1px solid #243042;border-radius:9px;background:#0f151c;color:var(--yazi);font-size:13px;font-weight:700;font-family:inherit}
-.lsSuz button.sec{background:var(--yesil);border-color:var(--yesil);color:#fff}
+.lsSuz #lsSB{color:#f0b90b;font-weight:800}
+.lsSuz button.sec,.lsSuz #lsSB.sec{background:var(--yesil);border-color:var(--yesil);color:#fff}
 .lsSuz button:active{opacity:.8}
+@media (max-width:400px){.lsSuz{gap:6px} .lsSuz button{padding:0 11px}}
 .lsSuz .say{margin-left:auto;font-size:12px;color:var(--soluk);white-space:nowrap}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
 .lsYuzde.eksi{background:var(--kirmizi)}
@@ -289,6 +291,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V49 (kullanici 22.12): 🚀 listesine iki suzme dugmesi daha: B (Binance TR'de de olanlar) ve ⤴️ (gunun tepesi bu 15 dk mumunda).
   // V48 (kullanici 22.12): 🚀 listesi: fiyatin altinda son 5 dk degisimi; ustte '500K+' ve '🔁 Tur' suzme dugmeleri (ilk 50 icinde).
   // V47 (kullanici 21.12): al ekrani: ustteki Hedef karti kalkti; sira/hacim fiyatin yaninda alt alta; Bugun %/Tepe 1g'nin ustunde.
   // V46 (kullanici 20.12, bot V16.77, PHA/VET): dun tepe > onceki gun (en az %5 kalkti), bugun tepe > dun, fiyat > dunun tepesi VE
@@ -1605,13 +1608,15 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<span class="lb2"><span id="lsBtcG">gün –</span> · <span id="lsBtcS">1 sa –</span></span></button>'
       + '<div class="canli kapali" id="lsBag"><span class="nokta" aria-hidden="true"></span><span id="lsBagYazi">BAĞLANIYOR</span></div></div>'
       + '<div class="lsSuz"><button type="button" id="lsSH" aria-pressed="false">500K' + (TRM ? ' $' : '') + '+</button>'   // V48
-      + '<button type="button" id="lsST" aria-pressed="false">🔁 Tur</button><span class="say sayi" id="lsSay"></span></div>'
+      + '<button type="button" id="lsST" aria-pressed="false">🔁 Tur</button>'
+      + '<button type="button" id="lsSB" aria-pressed="false" aria-label="Binance TR\'de de olanlar">B</button>'   // V49
+      + '<button type="button" id="lsSV" aria-pressed="false" aria-label="Günün tepesi bu 15 dakikada">⤴️</button><span class="say sayi" id="lsSay"></span></div>'
       + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div></div>'
-      + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmeye tekrar dokununca bütün liste gelir.</div>'
+      + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
       + '<div class="lsNot">5 dk: fiyatın son 5 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
-      + '🔁 Tur: yalnız tur işaretliler. Süzme ilk ' + LS_N + ' coinin içinde yapılır; seçimin hatırlanır.</div>'
+      + '🔁 Tur: yalnız tur işaretliler. ' + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + '⤴️: günün tepesi şu anki 15 dakikada olanlar (her :00/:15/:30/:45\'te sıfırlanır). Süzme ilk ' + LS_N + ' coinin içinde yapılır; seçimin hatırlanır.</div>'
       + '<div class="lsNot">🔁 tur: son 2 gün tepe arttı, fiyat dünün tepesinin üstünde ve bugünün tepesinden en fazla %3 aşağıda. '
       + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
       + '📐 yatay tabandan kırılım: önceki 4 günün ilk 3\'ünde tepeler yatay/alçalan (ilk günün en fazla %3 üstü), sonra hepsi aşıldı. '
@@ -1839,14 +1844,17 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     // ---- V48: suzme (500K+ hacim, 🔁 tur); ilk 50 icinde, secim hatirlanir ----
     var H_ESIK = 500000 * (TRM ? (UR > 0 ? UR : 0) : 1), SUZ = oku('canli_suz' + LSK) || {};
-    SUZ = { h: !!SUZ.h && H_ESIK > 0, t: !!SUZ.t };
+    SUZ = { h: !!SUZ.h && H_ESIK > 0, t: !!SUZ.t, b: !!SUZ.b && !TRM, v: !!SUZ.v };   // V49: b, v
+    if (TRM) $('lsSB').style.display = 'none';   // TR listesinde hepsi zaten TR'de
     if (!(H_ESIK > 0)) $('lsSH').style.display = 'none';   // TR'de kur yoksa hacim suzmesi yok
     function suzYaz() {
-      [['lsSH', SUZ.h], ['lsST', SUZ.t]].forEach(function (x) { $(x[0]).className = x[1] ? 'sec' : ''; $(x[0]).setAttribute('aria-pressed', x[1] ? 'true' : 'false'); });
+      [['lsSH', SUZ.h], ['lsST', SUZ.t], ['lsSB', SUZ.b], ['lsSV', SUZ.v]].forEach(function (x) { $(x[0]).className = x[1] ? 'sec' : ''; $(x[0]).setAttribute('aria-pressed', x[1] ? 'true' : 'false'); });
     }
     function suzDegis(k) { SUZ[k] = !SUZ[k]; yaz('canli_suz' + LSK, SUZ); suzYaz(); titret(); dokunuyor = 0; lciz(); window.scrollTo(0, 0); }
     $('lsSH').addEventListener('click', function () { suzDegis('h'); });
     $('lsST').addEventListener('click', function () { suzDegis('t'); });
+    $('lsSB').addEventListener('click', function () { suzDegis('b'); });
+    $('lsSV').addEventListener('click', function () { suzDegis('v'); });
     suzYaz();
 
     // ---- siralama ve cizim ----
@@ -1874,9 +1882,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function lciz() {
       if (dokunuyor && Date.now() < dokunuyor) return;   // parmak ekrandayken satirlar yer degistirmez
       dokunuyor = 0;
-      var suz = SUZ.h || SUZ.t, nz5 = Date.now(), on5 = fgOnce(nz5);   // V48 (hacmi henuz gelmeyen coin gizlenmez)
-      var GOR = suz ? UST.filter(function (x) { return (!SUZ.h || !(HC[x[0]] < H_ESIK)) && (!SUZ.t || tur(x[0])); }) : UST;
-      var st = suz && UST.length ? GOR.length + ' / ' + UST.length + ' coin' : '';
+      var suz = SUZ.h || SUZ.t || SUZ.b || SUZ.v, nz5 = Date.now(), on5 = fgOnce(nz5);   // V48 (hacmi henuz gelmeyen coin gizlenmez)
+      if (suz) UST.forEach(function (x) { hizIste(x[0]); });   // V49: gizli satirlarin 5 dk mumlari da gelsin (⤴️ onlardan da bakar)
+      var GOR = suz ? UST.filter(function (x) {   // B bilgisi henuz gelmediyse B suzmesi beklenir (liste bos kalmasin)
+        return (!SUZ.h || !(HC[x[0]] < H_ESIK)) && (!SUZ.t || tur(x[0])) && (!SUZ.b || !TRB_VAR || TRB[EV[x[0]].c]) && (!SUZ.v || hrk(x[0]));
+      }) : UST;
+      var st = suz && UST.length ? GOR.length + ' / ' + UST.length : '';
       if ($('lsSay').textContent !== st) $('lsSay').textContent = st;
       $('lsBos').style.display = suz && UST.length && !GOR.length ? '' : 'none';
       for (var i = 0; i < LS_N; i++) {
