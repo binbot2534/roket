@@ -203,7 +203,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 /* V37: Binance TR'de de olan coin (Binance'te TRY cifti var) -> adin yaninda sari B */
 .trB{display:none;font-style:normal;font-size:10px;font-weight:800;color:#f0b90b;border:1px solid #f0b90b;border-radius:4px;padding:0 3px;margin-left:4px;line-height:13px;vertical-align:2px}
 .trB.var{display:inline-block}
-.lsHac{font-size:12.5px;color:var(--soluk);margin-top:3px}
+.lsAlt{display:flex;align-items:baseline;gap:.45em;margin-top:3px;font-size:12.5px;white-space:nowrap;color:var(--soluk)}
+.lsDt.art{color:var(--yesil);font-weight:700} .lsDt.eks{color:var(--kirmizi)}
 .lsFiyat{font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
 .lsFk{text-align:right;white-space:nowrap}
 .ls5{font-size:12px;margin-top:3px;color:var(--soluk);min-height:15px}
@@ -292,6 +293,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V52 (kullanici 22.12 16:59): hacmin saginda fiyatin DUNUN tepesine gore yuzdesi (canli): >= +%5 yesil kalin, 0..5 gri, eksi kirmizi. Ek istek yok (ONC).
   // V51 (kullanici 22.12 16:39): fiyatin altinda 5 dk yerine son 15 dk degisimi; ⚡ dugmesi + isareti (yeni hareketlenen): son 15 dk hacmi son
   //   24 saatin 15 dk ortalamasinin >= 3 kati, son 15 dk'da >= +%1, gun (UTC 00) < +%5. Dugme acikken butun coinler taranir. Denenmemis esikler.
   // V50 (kullanici 22.12): ⤴️ dugmesi acikken ilk 50 degil BUTUN coinler taranir; satirda /USDT yerine siralamadaki yeri (S70). Tarama yalniz
@@ -1621,7 +1623,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
-      + '<div class="lsNot">15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
+      + '<div class="lsNot">Hacmin yanındaki yüzde: fiyatın dünün (UTC) tepesine göre yeri; artı = dünün tepesini geçmiş, %5 ve üstü yeşil. 15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
       + '🔁 Tur: yalnız tur işaretliler. ' + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + 'Bunlar ilk ' + LS_N + ' coinin içinde süzer. ⤴️: BÜTÜN coinler içinde günün tepesi şu anki 15 dakikada olanlar (her :00/:15/:30/:45\'te sıfırlanır; '
       + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer); seçimin hatırlanır.</div>'
       + '<div class="lsNot">⚡ yeni hareketlenen (bütün coinler içinde): son 15 dakikanın hacmi, son 24 saatin 15 dakikalık ortalamasının en az 3 katı, fiyat son 15 dakikada en az %1 artmış, gün +%5\'in altında. Şartlardan biri bozulunca söner. Rakamlar deneme amaçlı, al sinyali değil.</div>'
@@ -1635,10 +1637,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var satirlar = $('lsSatirlar'), SAT = [];
     for (var i = 0; i < LS_N; i++) {
       var d = document.createElement('div'); d.className = 'lsSatir'; d.style.display = 'none';
-      d.innerHTML = '<div class="lsSol"><div class="lsAd"><b></b><i class="trB">B</i><span>/' + QA + '</span></div><div class="lsHac sayi"></div></div>'
+      d.innerHTML = '<div class="lsSol"><div class="lsAd"><b></b><i class="trB">B</i><span>/' + QA + '</span></div><div class="lsAlt sayi"><span class="lsHac"></span><span class="lsDt"></span></div></div>'
         + '<div class="lsFk"><div class="lsFiyat sayi"></div><div class="ls5 sayi"></div></div><button type="button" class="lsYuzde sayi"></button>';
       satirlar.appendChild(d);
-      SAT.push({ el: d, ad: d.querySelector('b'), trb: d.querySelector('.trB'), cift: d.querySelector('.lsAd span'), hac: d.querySelector('.lsHac'), fiyat: d.querySelector('.lsFiyat'), d5: d.querySelector('.ls5'), yz: d.querySelector('.lsYuzde'), s: '' });
+      SAT.push({ el: d, ad: d.querySelector('b'), trb: d.querySelector('.trB'), cift: d.querySelector('.lsAd span'), hac: d.querySelector('.lsHac'), alt: d.querySelector('.lsAlt'), dt: d.querySelector('.lsDt'), fiyat: d.querySelector('.lsFiyat'), d5: d.querySelector('.ls5'), yz: d.querySelector('.lsYuzde'), s: '' });
     }
     function lnot(m, uyari) { var n = $('lsNot'); n.textContent = m; n.className = 'lsNot' + (uyari ? ' uyari' : ''); n.style.display = m ? '' : 'none'; }
 
@@ -1776,6 +1778,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var art = Math.max(c.h[1], c.h[2]) <= c.h[0] * 1.03 * (1 + 1e-12);   // V39 kirilim (V42: simge 📐; bot TUR_TABAN_TOL 3)
       return '🔁' + (art ? '📐' : '') + (SIG > 0 && medyan(c.q) < SIG ? '💧' : '') + (medyan(tp) < 2 ? '🐢' : '');
     }
+    function dunT(s) {   // V52: fiyat dunun (UTC) tepesine gore yuzde; bilinmiyorsa null
+      var c = ONC[s]; return c && !c.yok && c.h[3] > 0 && FY[s] > 0 ? (FY[s] / c.h[3] - 1) * 100 : null;
+    }
+    function dunYaz(y) {   // %5'ten kucukte bir ondalik, buyukte tam sayi (yukari yuvarlanmaz: 4,96 -> +%4,9)
+      var a = Math.abs(y), k = a < 5 ? 1 : 0, c = Math.pow(10, k), v = Math.floor(a * c + 1e-9) / c;
+      return (v === 0 ? '' : y > 0 ? '+' : '−') + '%' + tr(v, k);
+    }
     // V38 ⏳ hiz (bot _hiz_dk ile ayni): gunun tepesine giden son +%3 tirmanis (dk); 48 sa icinde %3 asagida yoksa -1; bilinmiyorsa null
     function hizIste(s) {   // kuyruga ekler (coin basina 10 dk'da bir; hatada 2 dk sonra)
       var x = HZ[s], n = Date.now();
@@ -1905,6 +1914,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (x >= 1e3) return tr(x / 1e3, 2) + 'K';
       return tr(x, 0);
     }
+    function hacimKisa(x) {   // V52: 3 basamak: 34,3M · 636M · 900K
+      var b = x >= 1e9 ? [1e9, 'B'] : x >= 1e6 ? [1e6, 'M'] : [1e3, 'K'], v = x / b[0]; return tr(v, v >= 100 ? 0 : v >= 10 ? 1 : 2) + b[1];
+    }
     function lciz() {
       if (dokunuyor && Date.now() < dokunuyor) return;   // parmak ekrandayken satirlar yer degistirmez
       dokunuyor = 0;
@@ -1937,8 +1949,17 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var h5 = y5 === null ? '' : '15 dk <span' + (s5 ? ' class="' + (s5 > 0 ? 'art' : 'eks') + '"' : '') + '>' + (s5 > 0 ? '+' : s5 < 0 ? '−' : '') + '%' + tr(Math.abs(y5), 1) + '</span>';
         if (r.h5 !== h5) { r.d5.innerHTML = h5; r.h5 = h5; }
         hizIste(s);   // V38
-        var ti = (simsek(s, nz) ? '⚡' : '') + tur(s) + ((SIRA[s] > LS_N ? TH[s] > 0 : true) && hrk(s) ? '⤴️' : '') + (hizYavas(s) ? '⏳' : ''), ht = (ti ? ti + ' ' : '') + (HC[s] >= 0 ? hacimYaz(HC[s]) : '–');   // V34; V38 ⏳
-        if (r.hac.textContent !== ht) r.hac.textContent = ht;
+        var ti = (simsek(s, nz) ? '⚡' : '') + tur(s) + ((SIRA[s] > LS_N ? TH[s] > 0 : true) && hrk(s) ? '⤴️' : '') + (hizYavas(s) ? '⏳' : '');   // V34; V38 ⏳; V51 ⚡
+        var yd = dunT(s), td = yd === null ? '' : dunYaz(yd), kd = 'lsDt' + (yd === null ? '' : yd >= 5 ? ' art' : yd < 0 ? ' eks' : '');   // V52
+        var hy = HC[s] >= 0 ? hacimYaz(HC[s]) : '–', sg = (ti.match(/⚡|🔁|📐|💧|🐢|⤴|⏳/g) || []).length;
+        // sigdirma: kalan yer (px) / tahmini genislik (em); cok isaretli dar satirda once hacim kisalir (635,90M -> 636M), sonra yazi kuculur
+        var yer = window.innerWidth - 166 - Math.max(r.fiyat.textContent.length * 9, (y5 === null ? 0 : 6 + tr(Math.abs(y5), 1).length + 2) * 6.6);
+        var em = function () { return sg * 1.42 + (sg ? 0.3 : 0) + (hy.length + td.length) * 0.6 + 0.45; }, fs = yer / em();
+        if (fs < 11.5 && HC[s] >= 1000) { hy = hacimKisa(HC[s]); fs = yer / em(); }
+        fs = Math.max(8.5, Math.min(12.5, Math.floor(fs * 2) / 2)) + 'px'; if (r.fs !== fs) { r.alt.style.fontSize = fs; r.fs = fs; }
+        var ht = (ti ? ti + ' ' : '') + hy; if (r.hac.textContent !== ht) r.hac.textContent = ht;
+        if (r.dt.textContent !== td) r.dt.textContent = td;
+        if (r.dt.className !== kd) r.dt.className = kd;
         r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
         r.yz.className = 'lsYuzde sayi' + (y < 0 ? ' eksi' : '');
       }
