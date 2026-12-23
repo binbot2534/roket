@@ -310,6 +310,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V58 (kullanici 23.12 17:47): 💧 sig = SU AN sig: son 15 dk hacmi < 2 bin $ (gunde ~200 bin $ hizi; onceki 4 gune bakmaz); 🐢 kalkti (⏳ bugunun hizini gosteriyor).
   // V57 (kullanici 23.12 17:05): 🚀 listesinden '🔁 Tur' ve '⚡' dugmeleri, satirdaki ⚡ isareti kalkti (kayitli secimleri de yok sayilir); 
   //   17:15: satirdaki 🔁 📐 isaretleri de kalkti; 💧 sig ve 🐢 yavas artik tur sartina bagli degil, butun coinlerde. Al ekraninda 🎯 satis emri
   //   her acilista KAPALI baslar (kullanici: kacan coini hemen %3'te satmasin; isterse kendi acar). Acik pozisyonun ayari degismez.
@@ -1735,7 +1736,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer); seçimin hatırlanır.</div>'
       + (TRM ? '' : '<div class="lsNot">🚨 üstteki şerit: bütün coinler içinde aniden hızlanan. Son 10 dakikada en az %2 ve kendi olağan hareketinin en az 4 katı artmış, 5 dakikalık hacmi 24 saat ortalamasının en az 25 katı, günün tepesinde, son 1 saatte henüz %5\'ten az gitmiş, 24 saat hacmi 500 bin $ üstü. Yüzde: hareketin başından beri. Tepeden %2 dönünce ya da 10 dakika yeni tepe yapmayınca kalkar. 💥: 1 dakikada en az %10 ve en az 50 bin $ hacimle fırlayan; yanında son 1 dakikanın hacmi (↑ büyüyor, → sürüyor, ↓ sönüyor); yükselişin yarısını geri verince kalkar. İkisi de al sinyali değil.</div>')
       + '<div class="lsNot">⭐ favoriler (al ekranındaki yıldız) hep en üstte durur, süzme onları gizlemez. Hacim rengi: son 5 dakikanın hacmi olağanın en az 2 katıyken fiyat çıkıyor ve alıcı ağırsa yeşil, düşüyor ve satıcı ağırsa kırmızı.</div>'
-      + '<div class="lsNot">💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
+      + '<div class="lsNot">💧 şu an sığ: son 15 dakikanın hacmi 2 bin $' + (TRM ? ' karşılığının' : '') + ' altında; hacim gelince kalkar. '
       + '⤴️ günün tepesi son 5 dakika içinde (botta 15 dk). '
       + '⏳ yavaş tırmanış: günün tepesine son +%3 2 saatten uzun sürdü (bilgi).</div>'
       + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
@@ -1872,13 +1873,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         acKaydet(); sirala();
       }, function () {}).then(function () { delete dogSuruyor[s]; });
     }
-    // 💧 onceki 4 gunun hacim medyani < 200 B$, 🐢 4 gun tepe medyani < %2
-    function medyan(L) { var a = L.slice().sort(function (x, y) { return x - y; }); return (a[1] + a[2]) / 2; }
-    function isaret(s) {   // V57: 💧 sig / 🐢 yavas (tur sarti yok)
-      var c = ONC[s]; if (!c || c.yok) return '';
-      var tp = [];
-      for (var i = 0; i < 4; i++) tp.push((c.h[i] / c.o[i] - 1) * 100);   // rapordaki 'Tepe %'
-      return (SIG > 0 && medyan(c.q) < SIG ? '💧' : '') + (medyan(tp) < 2 ? '🐢' : '');
+    var V15 = {};   // V58: V15[s] = {v: son 15 dk hacim (islem yoksa 0), t}
+    function isaret(s) {   // 💧 su an sig
+      var w = V15[s]; return SIG > 0 && w && Date.now() - w.t < 150000 && w.v < SIG / 100 ? '💧' : '';
     }
     function dunT(s) {   // V52: fiyat dunun (UTC) tepesine gore yuzde; bilinmiyorsa null
       var c = ONC[s]; return c && !c.yok && c.h[3] > 0 && FY[s] > 0 ? (FY[s] / c.h[3] - 1) * 100 : null;
@@ -1947,7 +1944,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function w15Al(L) {
       return sirayla('/api/v3/ticker?windowSize=15m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(L)), 8000).then(function (j) {
         var nz = Date.now();
-        (Array.isArray(j) ? j : [j]).forEach(function (r) { if (r && r.symbol && +r.openPrice > 0) W15[r.symbol] = { o: +r.openPrice, v: +r.quoteVolume || 0, t: nz }; });
+        (Array.isArray(j) ? j : [j]).forEach(function (r) { if (r && r.symbol && +r.quoteVolume >= 0) V15[r.symbol] = { v: +r.quoteVolume, t: nz }; if (r && r.symbol && +r.openPrice > 0) W15[r.symbol] = { o: +r.openPrice, v: +r.quoteVolume || 0, t: nz }; });
       });
     }
     function h24Al(L) {   // yavas degisir: coin basina 10 dk'da bir
