@@ -90,7 +90,7 @@ body:not(.al) .karSatir button.ke{flex:1;text-align:center;padding:0;border:1px 
 .karSatir button.emirD{font-size:13px;color:var(--yesil);border-color:#1f5a43} .karSatir button.emirD.kap{color:#ffb4b9;border-color:#6b2a31;background:#1c0f12}
 .yildiz{flex:none;width:36px;height:32px;margin:-6px 0 -6px 2px;padding:0;border:0;background:transparent;font-size:19px;line-height:32px;color:var(--soluk);font-family:inherit}
 .bekleSat{margin-top:4px;font-size:13px;font-weight:700;color:var(--turuncu)}
-.hacCanli{padding:0 14px 3px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hacCanli b{color:var(--yazi)} .hacCanli:empty{display:none} .solBlok .hacCanli{padding-right:0;font-size:11.5px}
+.hacCanli{padding:0 14px 3px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hacCanli b{color:var(--yazi)} .hacCanli b.hAl{color:var(--yesil)} .hacCanli b.hSat{color:var(--kirmizi)} .hacCanli:empty{display:none} .solBlok .hacCanli{padding-right:0;font-size:11.5px} @media (max-width:375px){.solBlok .hacCanli{font-size:10.5px}}
 #hac24.not{color:#c3ccd6} #hac24.art{color:var(--yesil)} #hac24.eks{color:var(--kirmizi)}
 .lsHac.art{color:var(--yesil)} .lsHac.eks{color:var(--kirmizi)}
 .karSatir button.mal.sec{color:#0b0f14}
@@ -310,6 +310,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V60 (kullanici 23.12 20:32, TLM duserken 'sürüyor' yaziyordu): al ekranindaki hacim yazisi artik yonu soyler: alım sürüyor / satış ağır /
+  //   kararsız / hacim sönüyor / normal. Eski yazi yalniz hacme ve onceki 3 dk'ya bakiyordu. 💥 seridinin oku da ayni hesap.
   // V59 (kullanici 23.12 18:52 'liste Yukleniyor'da kaliyor, grafik gelmiyor'): neden: sayfa ilk dakikada ~8400 agirlik harciyordu (Binance siniri
   //   IP basina 6000/dk) -> Binance telefonun adresini durduruyor (429/418). Hata cevabinda CORS basligi olmadigi icin tarayici kodu goremiyor
   //   ('Failed to fetch'), sayfa saniyede bir iki adrese sormaya devam edip engeli uzatiyordu. Simdi butun istekler KAPI'dan gecer: son 60 sn'lik
@@ -835,11 +837,16 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var n = L.length; if (n < 6 || !(olagan1 > 0)) return null;
     var x = function (i, k) { return +L[n - 1 - i][k] || 0; }, g = Math.min(1, Math.max(0, (simdi - L[n - 1].t) / 60000)), i, v5 = x(5, 'v') * (1 - g), b5 = x(5, 'b') * (1 - g);
     for (i = 0; i < 5; i++) { v5 += x(i, 'v'); b5 += x(i, 'b'); }
-    var son1 = x(0, 'v') + x(1, 'v') * (1 - g), alici1 = son1 > 0 ? (x(0, 'b') + x(1, 'b') * (1 - g)) / son1 : 0, once = (x(1, 'v') * g + x(2, 'v') + x(3, 'v') + x(4, 'v') * (1 - g)) / 3;
-    var a5 = v5 > 0 ? b5 / v5 : 0, dg = x(5, 'c') > 0 ? x(0, 'c') / x(5, 'c') - 1 : 0, cok = v5 >= 10 * olagan1, oran = once > 0 ? son1 / once : son1 > 0 ? 9 : 0;
+    var son1 = x(0, 'v') + x(1, 'v') * (1 - g), alici1 = son1 > 0 ? (x(0, 'b') + x(1, 'b') * (1 - g)) / son1 : 0;
+    var a5 = v5 > 0 ? b5 / v5 : 0, dg = x(5, 'c') > 0 ? x(0, 'c') / x(5, 'c') - 1 : 0, cok = v5 >= 10 * olagan1;
     var yon = cok && b5 > 0 ? (dg > 0 && a5 >= 0.55 ? 1 : dg < 0 && a5 <= 0.45 ? -1 : 0) : 0, eski = 0;
     for (i = 5; i < Math.min(n, 20); i++) eski = Math.max(eski, x(i, 'v'));
-    return { yon: yon, v5: v5, son1: son1, alici: alici1, cok: cok, hal: cok ? (oran >= 1.5 ? 'büyüyor' : oran < 0.6 ? 'sönüyor' : 'sürüyor') : eski >= 5 * olagan1 ? 'söndü' : 'normal' };
+    // V60: hal: son 3 dakikanin fiyat degisimi (%0,5) + alici payi (%50); sonuyor = son 3 dk ortalamasi, son 20 dk'nin en yuksek dakikasinin 1/5'inden az
+    var tepe = Math.max(eski, x(0, 'v'), x(1, 'v'), x(2, 'v'), x(3, 'v'), x(4, 'v')), v3 = x(0, 'v') + x(1, 'v') + x(2, 'v') + x(3, 'v') * (1 - g), b3 = x(0, 'b') + x(1, 'b') + x(2, 'b') + x(3, 'b') * (1 - g);
+    var p3 = x(4, 'c') * (1 - g) + x(3, 'c') * g, d3 = p3 > 0 ? x(0, 'c') / p3 - 1 : 0, a3 = v3 > 0 && b3 > 0 ? b3 / v3 : -1;
+    var hy = a3 < 0 ? 0 : d3 >= 0.005 && a3 >= 0.5 ? 1 : d3 <= -0.005 && a3 <= 0.5 ? -1 : 0, son = v3 / 3 < 0.2 * tepe;
+    var hal = !cok ? (eski >= 10 * olagan1 ? 'hacim sönüyor' : 'normal') : hy < 0 ? 'satış ağır' : son ? 'hacim sönüyor' : hy > 0 ? 'alım sürüyor' : 'kararsız';
+    return { yon: yon, v5: v5, son1: son1, alici: alici1, cok: cok, hal: hal };
   }
   function hacBirim(x) { return x >= 1e6 ? tr(x / 1e6, 2) + 'M' : x >= 1e3 ? tr(x / 1e3, 0) + 'B' : tr(x, 0); }
   function hacCanliYaz() {
@@ -847,7 +854,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     for (var i = Math.max(0, n - 1440); i < n - 6; i++) { t += m1[i].v; k++; }
     var o = k >= 30 ? hacimOlc(m1.slice(-20), t / k, Date.now()) : null;
     var c = 'hac24 sayi ' + (!o || !o.yon ? 'not' : o.yon > 0 ? 'art' : 'eks'); if (h.className !== c) h.className = c;
-    var y = !o ? '' : '1 dk hacim <b>' + hacBirim(o.son1) + '</b> · alıcı <b>%' + tr(o.alici * 100, 0) + '</b> · <b>' + o.hal + '</b>';
+    var y = !o ? '' : '1 dk hacim <b>' + hacBirim(o.son1) + '</b> · alıcı <b>%' + tr(o.alici * 100, 0) + '</b> · <b' + ({ 'alım sürüyor': ' class="hAl"', 'satış ağır': ' class="hSat"' }[o.hal] || '') + '>' + o.hal + '</b>';
     if (el.yz !== y) { var bos = !el.yz; el.innerHTML = y; el.yz = y; if (bos !== !y) boyut(); }
     window.__hacim = o;
   }
@@ -2336,7 +2343,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       });
     }
     function glPat(s) {   // 💥: son 3 mumdan birinde tepe onceki kapanisin >= +%10'u ve o dakikada >= 50 bin $
-      return Promise.all([sirayla('/api/v3/klines?interval=1m&limit=7&symbol=' + s, 6000), glHisse(s)]).then(function (R) {
+      return Promise.all([sirayla('/api/v3/klines?interval=1m&limit=20&symbol=' + s, 6000), glHisse(s)]).then(function (R) {
         var K = mumlar(R[0]), H = (R[0] || []).map(function (x) { return +x[2]; }), n = K.length, nz = Date.now(); if (R[1]) return;
         for (var i = Math.max(1, n - 3); i < n; i++) if (K[i - 1].c > 0 && H[i] / K[i - 1].c >= 1.10 && K[i].v >= 50000) {
           var bas = K[i - 1].c, tp = Math.max(FY[s], H[i]); if (!(FY[s] >= bas + (tp - bas) * 0.5)) return;   // yarisini geri vermis bile
@@ -2345,11 +2352,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         }
       });
     }
-    function glHal(x, K) { var o = hacimOlc(K, 1, simdiB()); if (o) x.hv = hacBirim(o.son1) + ' ' + ({ 'büyüyor': '↑', 'sönüyor': '↓' }[o.hal] || '→'); }
+    function glHal(x, K) { var o = hacimOlc(K, 1, simdiB()); if (o) x.hv = hacBirim(o.son1) + ' ' + ({ 'alım sürüyor': '↑', 'satış ağır': '↓' }[o.hal] || '→'); }
     function glHacim(id) {   // 💥 serittekilerin son 1 dk hacmi (15 sn'de bir; yoksa istek yok)
       if (TRM || id !== dongu || duraklat) return;
       Promise.all(GL.filter(function (x) { return x.pat; }).slice(0, 3).map(function (x) {
-        return sirayla('/api/v3/klines?interval=1m&limit=7&symbol=' + x.s, 5000).then(function (k) { glHal(x, mumlar(k)); }, function () {});
+        return sirayla('/api/v3/klines?interval=1m&limit=20&symbol=' + x.s, 5000).then(function (k) { glHal(x, mumlar(k)); }, function () {});
       })).then(function () { if (id === dongu) setTimeout(function () { glHacim(id); }, 15000); });
     }
     function glYaz(nz) {
