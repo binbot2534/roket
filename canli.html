@@ -87,6 +87,12 @@ body.bayat #cv,body.bayat #gSag{opacity:.45}
 .karSatir button.mal{flex:none;width:96px;font-size:12.5px;color:var(--turuncu)}   /* V31: Maliyete; V34 sabit genislik */
 .karSatir button.rapor{font-size:14px;color:var(--yazi)}   /* V34: al ekraninda 5 gun raporu */
 body:not(.al) .karSatir button.ke{flex:1;text-align:center;padding:0;border:1px solid #243042;border-radius:10px;background:#0f151c}   /* V34: [−][Kâr %3][Maliyete] */
+.karSatir button.emirD{font-size:13px;color:var(--yesil);border-color:#1f5a43} .karSatir button.emirD.kap{color:#ffb4b9;border-color:#6b2a31;background:#1c0f12}
+.yildiz{flex:none;width:36px;height:32px;margin:-6px 0 -6px 2px;padding:0;border:0;background:transparent;font-size:19px;line-height:32px;color:var(--soluk);font-family:inherit}
+.bekleSat{margin-top:4px;font-size:13px;font-weight:700;color:var(--turuncu)}
+.hacCanli{padding:0 14px 3px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hacCanli b{color:var(--yazi)} .hacCanli:empty{display:none} .solBlok .hacCanli{padding-right:0;font-size:11.5px}
+#hac24.not{color:#c3ccd6} #hac24.art{color:var(--yesil)} #hac24.eks{color:var(--kirmizi)}
+.lsHac.art{color:var(--yesil)} .lsHac.eks{color:var(--kirmizi)}
 .karSatir button.mal.sec{color:#0b0f14}
 .karSatir button.bekle{border-color:var(--turuncu)}
 .karSatir button.sec{background:var(--yesil);border-color:var(--yesil);color:#0b0f14}
@@ -97,7 +103,10 @@ body:not(.al) .karSatir button.ke{flex:1;text-align:center;padding:0;border:1px 
 .islem,.ayrac,.hizliNot{display:none}
 body.al{overflow-y:visible}
 body.al main{flex:none;gap:10px}
-body.al .grafik{flex:none;height:clamp(200px,36vh,330px)}
+body.al .grafik{flex:none;height:clamp(180px,calc(36vh - 58px),330px)}   /* V55: 🎯 dugmesi + hacim satiri kadar kisaldi; Hizli Al yerinde kalsin */
+body.al #emirDugme{order:1;flex:none;height:36px;border:1px solid #1f5a43;border-radius:10px;background:#0f151c;font-weight:700;font-family:inherit;margin-bottom:-6px}
+body.al #emirDugme.kap{border-color:#6b2a31;background:#1c0f12}
+body.al .emirD{font-size:14px;color:var(--yesil)} body.al .emirD.kap{color:#ffb4b9}
 body.al .derinSatir,body.al #ozet{display:none!important}
 /* V22 (kullanici 14.12): kar dugmeleri hizli Al'in ustundeki bosta: 'Botla hizli alim' -> kar -> Hizli Al (yalniz hizli Al'a gider) */
 /* V23 (kullanici 15.12): al ekrani sirasi: Hedef -> fiyat/gun tepesi/gun % -> grafik -> limit + defter -> Hizli Al -> kar -> bilgi kutulari */
@@ -205,6 +214,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .trB.var{display:inline-block}
 .lsAlt{display:flex;align-items:baseline;gap:.45em;margin-top:3px;font-size:12.5px;white-space:nowrap;color:var(--soluk)}
 .lsDt.art{color:var(--yesil);font-weight:700} .lsDt.eks{color:var(--kirmizi)}
+.ls{overflow-anchor:none}   /* serit acilinca kaymayi sayfa kendisi duzeltir */
+.glSerit{display:none;gap:6px;padding:0 16px 10px} .glSerit.var{display:flex}
+.glSerit button{flex:1 1 0;min-width:0;max-width:50%;height:46px;padding:4px 8px;border:1px solid #f0b90b;border-radius:9px;background:#1d1807;color:var(--yazi);font-family:inherit;text-align:left;overflow:hidden}
+.glSerit b,.glSerit i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .glSerit b{font-size:14px;line-height:19px} .glSerit i{font-size:11.5px;line-height:16px;color:var(--soluk)}
+.glSerit i em{font-style:normal;font-weight:700;color:var(--yesil)}
+.glSerit button.yeni{animation:glYan 1s ease-in-out infinite} @keyframes glYan{0%,100%{background:#1d1807}50%{background:#6b5208}}
+@media (prefers-reduced-motion:reduce){.glSerit button.yeni{animation:none;background:#4a3a08}}
 .lsFiyat{font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
 .lsFk{text-align:right;white-space:nowrap}
 .ls5{font-size:12px;margin-top:3px;color:var(--soluk);min-height:15px}
@@ -225,7 +241,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 </head>
 <body>
 <div class="ust">
-  <div class="coin"><b id="coin">-</b><i class="trB" id="trB" title="Binance TR'de de var">B</i><span>/ USDT</span><b class="sira sayi" id="sira"></b><b class="hac24 sayi" id="hac24"></b></div>
+  <div class="coin"><b id="coin">-</b><i class="trB" id="trB" title="Binance TR'de de var">B</i><span>/ USDT</span><button type="button" class="yildiz" id="yildiz" aria-pressed="false" aria-label="Favori">☆</button><b class="sira sayi" id="sira"></b><b class="hac24 sayi" id="hac24"></b></div>
   <div class="canli kapali" id="baglanti"><span class="nokta" aria-hidden="true"></span><span id="baglantiYazi">BAĞLANIYOR</span></div>
 </div>
 <div class="fiyatSatir">
@@ -233,6 +249,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   <div class="gunKutu sayi"><div>Bugün (UTC 00)</div><b id="gunYuzde">-</b><span class="gunTepe" id="gunTepe"></span></div>
 </div>
 <div class="tepe sayi" id="tepe"></div>
+<div class="hacCanli sayi" id="hacCanli"></div>
 <main>
   <div class="hata" id="hata"></div>
   <section class="kz" aria-live="polite" id="kzKart">
@@ -293,6 +310,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V56 (kullanici 23.12 10:51-10:53, bot V16.88 / TR V3.14): 'bekle COIN' pozisyonunda (bs=1) turuncu '⏸️ Beklemede · stop yok' satiri.
+  // V55 (kullanici 23.12 10:22-10:26): (1) ⭐ favori (al / pozisyon ekraninda yildiz; listede en ustte, suzmeler gizlemez; telefonda kayitli),
+  //   (2) 🎯 Satış emri dugmesi (bot V16.87 / TR V3.13: al_.._x, la_.._x, kar_COIN_e0|e1_kod), (3) hacim rengi: son 5 dk hacmi olaganin >= 2 kati ve
+  //   fiyat artida + alici >= %55 yesil / ekside + alici <= %45 kirmizi, (4) 'Son 1 dk' satiri (hacim buyuyor / suruyor / sonuyor) ve seritte 💥
+  //   (1 dk'da >= +%10 ve >= 50 bin $). Hacim hareketin canli oldugunu gosterir, yonu GARANTI ETMEZ (193 firlama olcumu, DEVIR_ARSIV).
+  // V54 (kullanici 23.12 09:31-09:34): 🚨 Geliyor seridi (yalniz global liste): hizla tirmanan coin ustte sabit seritte, yeni girince 10 sn yanip
+  //   soner; bildirim YOK. Esikler 30 gunluk 1 dk veriden (DEVIR_ARSIV 23.12 OLCUM): 10 dk >= +%2 ve kendi olagan oynakliginin >= 4 kati, 5 dk
+  //   hacim >= 25 x 24 sa ortalamasi, gun tepesine <= %1, son 60 dk < +%5, 24 sa hacim >= 500 bin $, hisse / kaba adimli coin yok.
   // V53 (kullanici 22.12 17:40): ⤴️ = gunun tepesi SON 5 DAKIKA icinde (kayan; mum saatine bagli degil, liste ceyreklerde bosalmaz). Bot
   //   (hareket komutu, 🔁 + ⤴️ bildirimi) 15 dk mumunda kaldi. Kapali sureden sonraki tepe artisi (THT) 'simdi' sayilmaz (THZ).
   // V52 (kullanici 22.12 16:59): hacmin saginda fiyatin DUNUN tepesine gore yuzdesi (canli): >= +%5 yesil kalin, 0..5 gri, eksi kirmizi. Ek istek yok (ONC).
@@ -432,6 +457,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var COIN = String(P.c || '').toUpperCase().replace(/[^A-Z0-9]/g, '') || SYM.replace(new RegExp(QA + '$'), '');
   var M = sayiAl('m'), Q = sayiAl('q'), H = sayiAl('h'), ST = sayiAl('st'), IZ = sayiAl('iz'), T0 = sayiAl('t'), Z = sayiAl('z');
   var D = Math.max(0, Math.min(10, Math.round(sayiAl('d')) || 6));
+  var BS = String(P.bs || '') === '1';   // V56
   var HT = String(P.ht || 'hedef');
   var EMIR = String(P.e || '').replace(/[^0-9/]/g, '');
   // V11: hedef emir fiyatlari (bot verir); dolumlar fiyat hareketinden: fiyat emrin USTUNDE islem gorduyse o emir dolmustur
@@ -502,17 +528,27 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       // solda fiyat (+ sira/hacim) ve altinda 'Gun tepesi' satiri; sagda 'Bugun (UTC 00)' kutusu, ikisi de 1g sekmesinin hemen ustunde biter
       var fs = document.querySelector('.fiyatSatir'), gk = document.querySelector('.gunKutu');
       var ub = document.createElement('div'), sol = document.createElement('div'); ub.className = 'ustBlok'; sol.className = 'solBlok';
-      fs.parentNode.insertBefore(ub, fs); sol.appendChild(fs); sol.appendChild($('tepe')); ub.appendChild(sol); ub.appendChild(gk);
+      fs.parentNode.insertBefore(ub, fs); sol.appendChild(fs); sol.appendChild($('tepe')); sol.appendChild($('hacCanli')); ub.appendChild(sol); ub.appendChild(gk);
     } catch (e) {}
   } else {
     if (!SYM || !(M > 0) || !(Q > 0)) { hata('Pozisyon bilgisi eksik. Telegram\'da "canli" yazıp alttaki 📈 düğmesinden aç.'); }
     $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' ' + PB + ' yatırım';
     $('emir').textContent = EMIR ? EMIR : 'yok';
+    if (BS) { var bkS = document.createElement('div'); bkS.className = 'bekleSat'; bkS.id = 'bekleSat'; $('ozet').parentNode.appendChild(bkS); }
     if (HT === 'iz') $('m1e').textContent = 'İz korumaya';
     if (HT === 'senin') $('m1e').textContent = 'Fiyatına';
   }
   $('m1e').id = 'hedefEt';   // eski adla da bulunur (testler)
 
+  // ---- V55 favori ----
+  function favOku() { try { var a = JSON.parse(localStorage.getItem('canli_fav') || '[]'); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
+  function yildizYaz() { var v = favOku().indexOf(COIN) >= 0, y = $('yildiz'); y.textContent = v ? '⭐' : '☆'; y.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  if (!COIN) $('yildiz').style.display = 'none'; else yildizYaz();
+  $('yildiz').addEventListener('click', function () {
+    var a = favOku(), i = a.indexOf(COIN); if (i >= 0) a.splice(i, 1); else a.push(COIN);
+    try { localStorage.setItem('canli_fav', JSON.stringify(a)); } catch (e) { hata('Favori kaydedilemedi (telefon kaydı kapalı).'); boyut(); }
+    yildizYaz(); titret();
+  });
   // ---- V12 kar dugmeleri ----
   var MAL = 0.01;   // V31: 'Maliyete' = kar %0,01 (bot hedefi maliyet + komisyon)
   function karBicim(k) { return k > 0 && k < 0.5 ? 'Maliyet' : '%' + tr(k, k % 1 ? 1 : 0); }
@@ -527,10 +563,47 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     return [0, -2, 1, -4, 2].slice(0, Math.max(1, Math.min(5, n))).sort(function (a, b) { return a - b; })
       .map(function (j) { return Math.round((hc + j * TK) / TK) * TK; });
   }
+  var EO = AL || String(P.eo) !== '0', eDug = null;   // V55 🎯: EO = satis emri acik (al ekrani her acilista acik baslar)
+  function emirDugYaz() {
+    if (BS && $('bekleSat')) $('bekleSat').textContent = EO ? '⏸️ Stop yok: düşerse bot satmaz' : '⏸️ Beklemede · bot satmaz, stop yok';
+    if (!eDug) return;
+    eDug.textContent = EO ? (AL ? '🎯 Satış emri açık' : '🎯 Emir açık') : (AL ? '🎯 Satış emri kapalı' : '🎯 Emir kapalı');
+    eDug.className = 'emirD' + (EO ? '' : ' kap'); eDug.setAttribute('aria-pressed', EO ? 'true' : 'false');
+  }
+  function emirKapaliGoster() { HT = 'hedef'; H = 0; EP = []; EMIR = ''; $('emir').textContent = 'kapalı'; $('emir').style.color = ''; }
+  function emirGonder(ac) {   // pozisyon: kar_COIN_e1|e0_kod
+    var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + (ac ? 'e1' : 'e0') + '_' + NONCE, gitti = false;
+    window.__karLink = link;
+    try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
+    if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
+    if (!gitti) { hata('İstek gönderilemedi; satış emri değişmedi.'); boyut(); return; }
+    EO = ac; karSon = Date.now();
+    if (ac) { H = karHedef(SECK); $('emir').textContent = '…'; } else emirKapaliGoster();
+    karYaz(); istek();
+    hata(ac ? '✅ Satış emri açılıyor: bot normal kâr hedefine göre yeniden kurar. Sonuç sohbette.' : '✅ Satış emri kapatılıyor: kâr hedefinde satmaz' + (BS ? '. Stop da yok, bot satmaz' : ', zarar stopu çalışır') + '. Sonuç sohbette.', true);
+    setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Satış emri') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
+    boyut();
+  }
+  function emirBas() {
+    if (AL) {
+      EO = !EO; titret(); emirDugYaz();
+      hata(EO ? '🎯 Satış emri açık: alınca normal kâr hedefine satış emri konur.' : '🎯 Satış emri kapalı: alınca satış emri konmaz, kâr hedefinde satmaz. Zarar stopu çalışır.', true);
+      setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('🎯') === 0) { hh.style.display = 'none'; boyut(); } }, 6000);
+      boyut(); return;
+    }
+    if (!NONCE || !BOT) { hata('Bu ekran satış emrini değiştiremiyor (eski ekran). Alttaki 📈 Canlı düğmesiyle yeniden aç.'); boyut(); return; }
+    if (Date.now() - karSon < 2500) return;
+    var yh = karHedef(SECK);
+    if (!EO && alis > 0 && yh > 0 && alis >= yh * (1 - 1e-9)) { onayAc('emir'); return; }   // hedef gecilmis: acinca hemen satar
+    titret(); tgIle(function () { emirGonder(!EO); });
+  }
+  if (!AL && !EO) emirKapaliGoster();
   function karYaz() {
     var satir = $('karSatir');
     var gizle = AL ? (!SYM || TRM) : (!(M > 0) || !(Q > 0) || HT === 'iz' || HT === 'senin');   // V35: TR al ekraninda 5 gun raporu yok
-    satir.style.display = gizle ? 'none' : '';
+    if (!AL && !EO) gizle = true;   // V55: emir kapaliyken kar dugmeleri anlamsiz
+    satir.style.display = gizle && (AL || !eDug) ? 'none' : ''; emirDugYaz();
+    Array.prototype.forEach.call(satir.children, function (c) { if (c !== eDug) c.style.display = gizle || (AL && c.id === 'karEt') ? 'none' : ''; });
     var geri = !AL && SECK > 0 && SECK !== KAR_TAVAN;   // V34: yaziya dokununca %3
     if (BEK != null) {   // +/− ile secilmis, birazdan gidecek
       $('karSu').textContent = karBicim(BEK) + ' …'; $('karEt').className = 'ke geri bekle'; $('karEt').title = 'Birazdan gönderilecek';
@@ -582,6 +655,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   } else {
     dugme('−', 0, -1, $('karEt')); dugme('Maliyete', MAL, 0);
   }
+  if (AL ? SYM : (P.eo !== undefined && M > 0 && Q > 0)) { eDug = document.createElement('button'); eDug.type = 'button'; eDug.id = 'emirDugme'; if (AL) { $('satDugme').parentNode.insertBefore(eDug, $('satDugme')); eDug.addEventListener('click', emirBas); } else $('karSatir').appendChild(eDug); }   // V55
   function raporGonder() {
     if (!BOT || !/^[A-Z0-9]{1,20}$/.test(COIN)) { hata('Bu ekran rapor isteyemiyor. Sohbete "' + COIN.toLowerCase() + '" yaz (5 günlük rapor gelir).'); boyut(); return; }
     var tg = TG(), link = 'https://t.me/' + BOT + '?start=rapor_' + COIN, gitti = false;
@@ -615,6 +689,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   $('karSatir').addEventListener('click', function (ev) {
     var bt = ev.target.closest ? ev.target.closest('button') : null; if (!bt || bt.disabled) return;
     if (bt.id === 'raporDugme') { tgIle(raporGonder); return; }
+    if (bt.id === 'emirDugme') { bekIptal(); emirBas(); return; }
     if (AL) return;
     if (+bt.getAttribute('data-pm')) {   // − : 0,5 puan (en az %0,5); Maliyete'deyken etkisiz
       var taban = BEK != null ? BEK : SECK;
@@ -656,10 +731,32 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; if (v >= 0) son.v = v; }
     else if (!son || t > son.t) { L.push({ t: t, o: o, h: h, l: l, c: c, v: v >= 0 ? v : 0 }); if (L.length > MUM_SINIR) L.shift(); }
   }
-  function mumYaz(t, o, h, l, c, v) {
+  // V55: L = 1 dk mumlar (son eleman suren mum) {t, c, v, b: alicinin aldigi}; olagan1 = olagan 1 dk hacmi
+  function hacimOlc(L, olagan1, simdi) {
+    var n = L.length; if (n < 6 || !(olagan1 > 0)) return null;
+    var x = function (i, k) { return +L[n - 1 - i][k] || 0; }, g = Math.min(1, Math.max(0, (simdi - L[n - 1].t) / 60000)), i, v5 = x(5, 'v') * (1 - g), b5 = x(5, 'b') * (1 - g);
+    for (i = 0; i < 5; i++) { v5 += x(i, 'v'); b5 += x(i, 'b'); }
+    var son1 = x(0, 'v') + x(1, 'v') * (1 - g), alici1 = son1 > 0 ? (x(0, 'b') + x(1, 'b') * (1 - g)) / son1 : 0, once = (x(1, 'v') * g + x(2, 'v') + x(3, 'v') + x(4, 'v') * (1 - g)) / 3;
+    var a5 = v5 > 0 ? b5 / v5 : 0, dg = x(5, 'c') > 0 ? x(0, 'c') / x(5, 'c') - 1 : 0, cok = v5 >= 10 * olagan1, oran = once > 0 ? son1 / once : son1 > 0 ? 9 : 0;
+    var yon = cok && b5 > 0 ? (dg > 0 && a5 >= 0.55 ? 1 : dg < 0 && a5 <= 0.45 ? -1 : 0) : 0, eski = 0;
+    for (i = 5; i < Math.min(n, 20); i++) eski = Math.max(eski, x(i, 'v'));
+    return { yon: yon, v5: v5, son1: son1, alici: alici1, cok: cok, hal: cok ? (oran >= 1.5 ? 'büyüyor' : oran < 0.6 ? 'sönüyor' : 'sürüyor') : eski >= 5 * olagan1 ? 'söndü' : 'normal' };
+  }
+  function hacBirim(x) { return x >= 1e6 ? tr(x / 1e6, 2) + 'M' : x >= 1e3 ? tr(x / 1e3, 0) + 'B' : tr(x, 0); }
+  function hacCanliYaz() {
+    var el = $('hacCanli'), h = $('hac24'), n = m1.length, t = 0, k = 0;
+    for (var i = Math.max(0, n - 1440); i < n - 6; i++) { t += m1[i].v; k++; }
+    var o = k >= 30 ? hacimOlc(m1.slice(-20), t / k, Date.now()) : null;
+    var c = 'hac24 sayi ' + (!o || !o.yon ? 'not' : o.yon > 0 ? 'art' : 'eks'); if (h.className !== c) h.className = c;
+    var y = !o ? '' : '1 dk hacim <b>' + hacBirim(o.son1) + '</b> · alıcı <b>%' + tr(o.alici * 100, 0) + '</b> · <b>' + o.hal + '</b>';
+    if (el.yz !== y) { var bos = !el.yz; el.innerHTML = y; el.yz = y; if (bos !== !y) boyut(); }
+    window.__hacim = o;
+  }
+  if (SYM && String(P.md || '') !== 'ls') setInterval(function () { try { hacCanliYaz(); } catch (e) { window.__hacHata = String(e); } }, 1000);
+  function mumYaz(t, o, h, l, c, v, b) {
     var son = m1[m1.length - 1];
-    if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; if (v >= 0) son.v = v; }
-    else if (!son || t > son.t) { m1.push({ t: t, o: o, h: h, l: l, c: c, v: v >= 0 ? v : 0 }); if (m1.length > MUM_SINIR) m1.shift(); }
+    if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; if (v >= 0) son.v = v; if (b >= 0) son.b = b; }
+    else if (!son || t > son.t) { m1.push({ t: t, o: o, h: h, l: l, c: c, v: v >= 0 ? v : 0, b: b >= 0 ? b : 0 }); if (m1.length > MUM_SINIR) m1.shift(); }
   }
   function topla(ara) {
     if (uzun[ara]) return uzun[ara];   // V19: 3, 15, 60, 1440 dk Binance'ten hazir
@@ -701,9 +798,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     ikiAdres('/api/v3/klines?symbol=' + SYM + '&interval=1m&limit=' + M1_EN, function (k, a) {
       // V7: Binance'ten gelen mumlar esas (donmus/eksik canli mumlarin yerine); canlidan yalniz daha yeni dakikalar eklenir
       var eski = m1; m1 = [];
-      (k || []).forEach(function (x) { mumYaz(+x[0], +x[1], +x[2], +x[3], +x[4], +x[7] || 0); });
+      (k || []).forEach(function (x) { mumYaz(+x[0], +x[1], +x[2], +x[3], +x[4], +x[7] || 0, +x[10] || 0); });
       var sonT = m1.length ? m1[m1.length - 1].t : 0, ilkT = m1.length ? m1[0].t : Infinity;
-      eski.forEach(function (x) { if (x.t > sonT) mumYaz(x.t, x.o, x.h, x.l, x.c, x.v); });
+      eski.forEach(function (x) { if (x.t > sonT) mumYaz(x.t, x.o, x.h, x.l, x.c, x.v, x.b); });
       var once = eski.filter(function (x) { return x.t < ilkT; });   // V19: kaydirip yukledigin eski mumlar kalsin
       if (once.length) m1 = once.concat(m1);
       if (!alis && m1.length) alis = m1[m1.length - 1].c;
@@ -724,7 +821,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       else if (d.e === 'kline' && d.k && (d.k.i === '1h' || d.k.i === '15m' || d.k.i === '3m')) { uzunYaz({ '1h': 60, '15m': 15, '3m': 3 }[d.k.i], +d.k.t, +d.k.o, +d.k.h, +d.k.l, +d.k.c, d.k.q != null ? +d.k.q : -1); }
       else if (d.bids) { defter = d.bids; sorlar = d.asks || sorlar; }
       else if (d.e === 'kline' && d.k) {
-        var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c, k.q != null ? +k.q : -1); if (!alis) alis = +k.c;
+        var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c, k.q != null ? +k.q : -1, k.Q != null ? +k.Q : -1); if (!alis) alis = +k.c;
         if (EP_T0 > T0 && Date.now() >= EP_T0 && +k.c > sonrakiTepe) sonrakiTepe = +k.c;   // V12: kar degisikliginden sonraki islemler
       }
       else if (d.e === '24hrMiniTicker') { var q24 = parseFloat(d.q); if (q24 >= 0) hac24Deger = q24; }   // V26: 24 sa hacim alttaki kutuda (al ekrani)
@@ -795,7 +892,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       yedekMum = simdi;
       ikiAdres('/api/v3/klines?symbol=' + SYM + '&interval=1m&limit=3', function (k) {
         var iz = function () { var x = m1[m1.length - 1]; return x ? [m1.length, x.t, x.h, x.l, x.c].join('|') : ''; }, once = iz();
-        (k || []).slice(-3).forEach(function (y) { mumYaz(+y[0], +y[1], +y[2], +y[3], +y[4], +y[7] || 0); });
+        (k || []).slice(-3).forEach(function (y) { mumYaz(+y[0], +y[1], +y[2], +y[3], +y[4], +y[7] || 0, +y[10] || 0); });
         if (iz() !== once) istek();
       });
     }
@@ -970,7 +1067,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // yatay cizgiler (botun hedefi, maliyet, stop, iz; al ekraninda hedef)
     var gunEk = function (x) { return gunAcilis > 0 && x > 0 ? 'gün ' + yz((x / gunAcilis - 1) * 100, 1) : ''; };
     var L = [];
-    if (AL) { var refA = satis > 0 ? satis : (b > 0 ? b : son.c); if (refA > 0) L.push({ k: 'h', f: hedefF(refA, KAR), renk: '#f0a040', yazi: 'Hedef', ek: gunEk(hedefF(refA, KAR)) }); }
+    if (AL) { var refA = satis > 0 ? satis : (b > 0 ? b : son.c); if (refA > 0 && EO) L.push({ k: 'h', f: hedefF(refA, KAR), renk: '#f0a040', yazi: 'Hedef', ek: gunEk(hedefF(refA, KAR)) }); }
     else {
       if (HT === 'iz') L.push({ k: 'h', f: IZ, renk: '#f0a040', yazi: 'İz koruma', ek: gunEk(IZ) });   // V30: hedef/iz sari
       else L.push({ k: 'h', f: H, renk: '#f0a040', yazi: HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), ek: gunEk(H) });
@@ -1202,7 +1299,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       alDurum(); if ($('satDugme').disabled) return;
       var ref = satis > 0 ? satis : alis;
       $('onayBaslik').textContent = COIN + ' alınsın mı?';
-      $('onayYazi').textContent = '🛒 Al ile aynı kural: ' + AL_KURAL + ' alır; değilse açık pozisyonunu satıp tüm parayla alır.'
+      $('onayYazi').textContent = (EO ? '' : '🎯 Satış emri KAPALI: kâr hedefinde satmaz, zarar stopu çalışır. ') + '🛒 Al ile aynı kural: ' + AL_KURAL + ' alır; değilse açık pozisyonunu satıp tüm parayla alır.'
         + (ref > 0 ? ' Şu an en iyi satış fiyatı ' + tr(ref, D) + '; kâr hedefi (' + yz(KAR, KAR % 1 ? 1 : 0) + (KAR !== KAR0 ? ', yalnız bu coin' : '') + ') ≈ ' + tr(hedefF(ref, KAR), D) + '.' : '');
       ev.className = 'evet al'; ev.textContent = 'Evet, al';
     } else if (tur === 'limit') {   // V21: elle fiyat en iyi satisa degiyor -> emir hemen dolar
@@ -1211,6 +1308,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       $('onayYazi').textContent = 'Yazdığın fiyat (' + tr(lf, D) + ') en iyi satış fiyatına (' + tr(la, D) + ') eşit ya da üstünde: emir beklemeden dolar. '
         + 'Tutar: boş ' + QAD + '\'nin %' + LIM.yzd + '\'i.';
       ev.className = 'evet al'; ev.textContent = 'Evet, al';
+    } else if (tur === 'emir') {   // V55
+      $('onayBaslik').textContent = 'Satış emri açılınca hemen satılır';
+      $('onayYazi').textContent = 'Fiyat (' + tr(alis, D) + ') kâr hedefinin (' + tr(karHedef(SECK), D) + ') üstünde. Satış emrini açarsan bot ' + COIN + ' pozisyonunu hemen satar.';
+      ev.className = 'evet'; ev.textContent = 'Evet, aç';
     } else if (tur === 'kar') {   // V12: yeni hedef fiyatin altinda -> emirler hemen satar
       var yh = karHedef(k), pnl2 = (alis - M) * Q - alis * Q * 0.001;
       $('onayBaslik').textContent = 'Kâr ' + karBicim(k) + ' yapılsın mı?';
@@ -1237,10 +1338,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // Bot adi yoksa ve ekran alttaki klavye dugmesiyle acildiysa (query_id yok) sendData.
     var kEk = KAR !== KAR0 && KAR > 0 && KAR % 1 === 0 ? KAR : 0;   // V12: ekranda secilen kar (genelden farkliysa)
     if (!BOT && tg && tg.sendData && tg.platform && tg.platform !== 'unknown' && !kd.query_id) {
-      try { var dv = { i: 'al', c: COIN, n: NONCE, z: Date.now() }; if (kEk) dv.k = kEk; tg.sendData(JSON.stringify(dv)); return true; } catch (e) {}
+      try { var dv = { i: 'al', c: COIN, n: NONCE, z: Date.now() }; if (kEk) dv.k = kEk; if (!EO) dv.x = 1; tg.sendData(JSON.stringify(dv)); return true; } catch (e) {}
     }
     if (!BOT || !NONCE) return false;
-    var link = 'https://t.me/' + BOT + '?start=al_' + COIN + '_' + NONCE + (kEk ? '_' + kEk : '');
+    var link = 'https://t.me/' + BOT + '?start=al_' + COIN + '_' + NONCE + (kEk ? '_' + kEk : '') + (EO ? '' : '_x');
     window.__alLink = link;
     try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); return true; } } catch (e) {}
     try { window.location.href = link; return true; } catch (e) {}
@@ -1253,6 +1354,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   });
   function evetIsle(tur, onayK) {
     if (tur === 'kar') { karGonder(onayK); return; }
+    if (tur === 'emir') { emirGonder(true); return; }   // V55
     if (tur === 'limit') { limGonder(); return; }   // V21
     if (AL) {
       if (alGonder()) {
@@ -1400,7 +1502,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function limGonder() {
     limDurum(); if ($('limAl').disabled) return;
     var fy = limFiyat(), tur = LIM.t === 'p' ? limKod(fy) : LIM.t;
-    var link = 'https://t.me/' + BOT + '?start=la_' + COIN + '_' + NONCE + '_' + tur + '_' + LIM.yzd, gitti = false;
+    var link = 'https://t.me/' + BOT + '?start=la_' + COIN + '_' + NONCE + '_' + tur + '_' + LIM.yzd + (EO ? '' : '_x'), gitti = false;
     window.__limLink = (window.__limLink || []).concat([link]);
     var tg = TG();
     try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
@@ -1621,6 +1723,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<button type="button" id="lsSB" aria-pressed="false" aria-label="Binance TR\'de de olanlar">B</button>'   // V49
       + '<button type="button" id="lsSV" aria-pressed="false" aria-label="Son 5 dakikada günün tepesini yapanlar">⤴️</button>'
       + '<button type="button" id="lsSZ" aria-pressed="false" aria-label="Yeni hareketlenenler">⚡</button><span class="say sayi" id="lsSay"></span></div>'
+      + '<div class="glSerit" id="glSerit" aria-label="Geliyor"></div>'   // V54
       + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
@@ -1629,6 +1732,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '🔁 Tur: yalnız tur işaretliler. ' + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + 'Bunlar ilk ' + LS_N + ' coinin içinde süzer. ⤴️: BÜTÜN coinler içinde günün tepesini son 5 dakikada yapanlar ('
       + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer); seçimin hatırlanır.</div>'
       + '<div class="lsNot">⚡ yeni hareketlenen (bütün coinler içinde): son 15 dakikanın hacmi, son 24 saatin 15 dakikalık ortalamasının en az 3 katı, fiyat son 15 dakikada en az %1 artmış, gün +%5\'in altında. Şartlardan biri bozulunca söner. Rakamlar deneme amaçlı, al sinyali değil.</div>'
+      + (TRM ? '' : '<div class="lsNot">🚨 üstteki şerit: bütün coinler içinde aniden hızlanan. Son 10 dakikada en az %2 ve kendi olağan hareketinin en az 4 katı artmış, 5 dakikalık hacmi 24 saat ortalamasının en az 25 katı, günün tepesinde, son 1 saatte henüz %5\'ten az gitmiş, 24 saat hacmi 500 bin $ üstü. Yüzde: hareketin başından beri. Tepeden %2 dönünce ya da 10 dakika yeni tepe yapmayınca kalkar. 💥: 1 dakikada en az %10 ve en az 50 bin $ hacimle fırlayan; yanında son 1 dakikanın hacmi (↑ büyüyor, → sürüyor, ↓ sönüyor); yükselişin yarısını geri verince kalkar. İkisi de al sinyali değil.</div>')
+      + '<div class="lsNot">⭐ favoriler (al ekranındaki yıldız) hep en üstte durur, süzme onları gizlemez. Hacim rengi: son 5 dakikanın hacmi olağanın en az 2 katıyken fiyat çıkıyor ve alıcı ağırsa yeşil, düşüyor ve satıcı ağırsa kırmızı.</div>'
       + '<div class="lsNot">🔁 tur: son 2 gün tepe arttı, fiyat dünün tepesinin üstünde ve bugünün tepesinden en fazla %3 aşağıda. '
       + '💧 sığ: 4 gün hacim medyanı &lt; 200 B$' + (TRM ? ' karşılığı' : '') + ' · 🐢 yavaş: 4 gün tepe medyanı &lt; %2. '
       + '📐 yatay tabandan kırılım: önceki 4 günün ilk 3\'ünde tepeler yatay/alçalan (ilk günün en fazla %3 üstü), sonra hepsi aşıldı. '
@@ -1636,7 +1741,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '⏳ yavaş tırmanış: günün tepesine son +%3 2 saatten uzun sürdü (bottaki hareket/tur ile aynı; bilgi).</div>'
       + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
     document.body.appendChild(kok);
-    var satirlar = $('lsSatirlar'), SAT = [];
+    var satirlar = $('lsSatirlar'), SAT = [], FAV = {}; favOku().forEach(function (c) { FAV[c] = 1; });   // V55
     for (var i = 0; i < LS_N; i++) {
       var d = document.createElement('div'); d.className = 'lsSatir'; d.style.display = 'none';
       d.innerHTML = '<div class="lsSol"><div class="lsAd"><b></b><i class="trB">B</i><span>/' + QA + '</span></div><div class="lsAlt sayi"><span class="lsHac"></span><span class="lsDt"></span></div></div>'
@@ -1866,6 +1971,20 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     // ⚡ acikken butun coinler: 60 sn'de bir (⤴️ da aciksa 90 sn); dugme kapaliyken istek yok
     var simNo = 0;
+    // V55: hacim rengi: son 5 dk >= 2 kat ancak son 15 dk >= 0,66 kat ise olabilir -> yalniz o coinlerin 1 dk mumu cekilir (agirlik 2)
+    var HYN = {};
+    function mumlar(k) { return (k || []).map(function (x) { return { t: +x[0], c: +x[4], v: +x[7], b: +x[10] }; }); }
+    function hacYon(s, nz) { var h = HYN[s]; return h && nz - h.t < 90000 ? h.y : 0; }
+    function renkCek(id) {
+      if (id !== dongu || duraklat) return;
+      var nz = Date.now(), L = izlenen().filter(function (s) { return W15[s] && nz - W15[s].t < 90000 && H24[s] > 0 && W15[s].v * 96 >= 0.66 * H24[s]; }), i = 0;
+      function sonraki() {
+        if (i >= L.length || id !== dongu) return Promise.resolve();
+        var s = L[i++];
+        return sirayla('/api/v3/klines?interval=1m&limit=7&symbol=' + s, 5000).then(function (k) { var o = hacimOlc(mumlar(k), H24[s] / 1440, simdiB()); HYN[s] = { y: o ? o.yon : 0, t: Date.now() }; }, function () {}).then(sonraki);
+      }
+      Promise.all([sonraki(), sonraki(), sonraki(), sonraki()]).then(function () { lciz(); if (id === dongu) setTimeout(function () { renkCek(id); }, L.length ? 25000 : 5000); });
+    }
     function simsekCek(id) {
       if (id !== dongu || duraklat || !SUZ.z) return;
       var no = ++simNo, tekrar = function (ms) { setTimeout(function () { if (no === simNo) simsekCek(id); }, ms); };
@@ -1934,17 +2053,18 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         return !SUZ.t || !!tur(s);
       }) : UST;
       ADAY = aday;
-      var SIRA = {}; if (gnl) HAVUZ.forEach(function (x, i) { SIRA[x[0]] = i + 1; });
+      var SIRA = {}, FL = []; TUM.forEach(function (x, i) { SIRA[x[0]] = i + 1; if (FAV[EV[x[0]].c]) { FL.push(x); if (i >= LS_N) dogrula(x[0]); } });
       var st = !suz || !UST.length ? '' : gnl && !genis ? 'taranıyor…' : GOR.length + ' / ' + HAVUZ.length;
       if ($('lsSay').textContent !== st) $('lsSay').textContent = st;
       $('lsBos').style.display = suz && UST.length && !GOR.length ? '' : 'none';
+      if (FL.length) GOR = FL.concat(GOR.filter(function (x) { return !FAV[EV[x[0]].c]; }));   // V55: favoriler hep en ustte, suzme gizlemez
       for (var i = 0; i < LS_N; i++) {
         var r = SAT[i], x = GOR[i];
         if (!x) { if (r.el.style.display !== 'none') r.el.style.display = 'none'; r.s = ''; continue; }
         var s = x[0], e = EV[s], y = x[1];
         r.s = s; if (r.el.style.display === 'none') r.el.style.display = '';
-        if (r.ad.textContent !== e.c) r.ad.textContent = e.c;
-        var cf = gnl ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = gnl ? 'srn' : ''; r.cf = cf; }   // V50
+        var fv = !!FAV[e.c], adY = (fv ? '⭐ ' : '') + e.c; if (r.ad.textContent !== adY) r.ad.textContent = adY;
+        var cf = gnl || fv ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = gnl || fv ? 'srn' : ''; r.cf = cf; }   // V50
         var trv = !TRM && !!TRB[e.c]; if (r.trbV !== trv) { r.trb.className = 'trB' + (trv ? ' var' : ''); r.trbV = trv; }   // V37
         r.fiyat.textContent = tr(FY[s], e.d);
         var y5 = dk15(s, nz), s5 = y5 === null ? 0 : y5 >= 0.05 ? 1 : y5 <= -0.05 ? -1 : 0;   // V48; V51: 15 dk
@@ -1960,6 +2080,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (fs < 11.5 && HC[s] >= 1000) { hy = hacimKisa(HC[s]); fs = yer / em(); }
         fs = Math.max(8.5, Math.min(12.5, Math.floor(fs * 2) / 2)) + 'px'; if (r.fs !== fs) { r.alt.style.fontSize = fs; r.fs = fs; }
         var ht = (ti ? ti + ' ' : '') + hy; if (r.hac.textContent !== ht) r.hac.textContent = ht;
+        var hr = hacYon(s, nz), hk = 'lsHac' + (hr > 0 ? ' art' : hr < 0 ? ' eks' : ''); if (r.hac.className !== hk) r.hac.className = hk;   // V55
         if (r.dt.textContent !== td) r.dt.textContent = td;
         if (r.dt.className !== kd) r.dt.className = kd;
         r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
@@ -1988,7 +2109,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         }
       }, function () {}).then(function () {
         if (id !== dongu) return;
-        gunKontrol(); sirala();
+        gunKontrol(); sirala(); try { gelen(Date.now()); } catch (e) { window.__glHata = String(e); }
         setTimeout(function () { fiyatCek(id); }, 1000);
       });
     }
@@ -2074,7 +2195,129 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       }, function () {}).then(function () { if (id === dongu) setTimeout(function () { btcSaat(id); }, 30000); });
     }
     $('lsBtc').addEventListener('click', function () { alEkrani(BTCS); });
-    function basla() { dongu++; duraklat = false; var id = dongu; saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); }
+    // ---- V54: 🚨 Geliyor seridi ----
+    var GLA = [], GL = [], GLK = {}, GLB = {}, GLH = {}, glKac = 0, glDok = 0, glCiz = '', GL_ANA = 'canli_gelen' + LSK;   // GLA = dakikalik fiyat goruntuleri {t, f}; GL = serittekiler
+    if (!TRM) try {
+      var gk = JSON.parse(sessionStorage.getItem(GL_ANA) || '{}');   // al ekranina gidip donunce kaybolmasin
+      GLA = Array.isArray(gk.a) ? gk.a : []; GL = Array.isArray(gk.g) ? gk.g : []; GLK = gk.k || {};
+    } catch (e) { GLA = []; GL = []; GLK = {}; }
+    function glSakla() { try { sessionStorage.setItem(GL_ANA, JSON.stringify({ a: GLA, g: GL, k: GLK })); } catch (e) {} }
+    function glSira(s) { for (var i = 0; i < TUM.length; i++) if (TUM[i][0] === s) return i + 1; return 0; }
+    function glEskiSira(s, f) {   // 10 dk once kacinci siradaydi
+      if (!f || !(f[s] > 0) || !(AC[s] > 0)) return 0;
+      var y = f[s] / AC[s], n = 1; for (var i = 0; i < TUM.length; i++) { var z = TUM[i][0]; if (f[z] / AC[z] > y) n++; } return n;
+    }
+    function glBaz(nz) { for (var i = 0; i < GLA.length; i++) if (nz - GLA[i].t < 660000) return GLA[i]; return null; }
+    function gelen(nz) {   // her saniye
+      if (TRM || !EV || !TUM.length) return;
+      var son = GLA[GLA.length - 1];
+      if (!son || nz - son.t >= 60000) {
+        var f = {}; TUM.forEach(function (x) { f[x[0]] = FY[x[0]]; }); GLA.push({ t: nz, f: f });
+        while (GLA.length && nz - GLA[0].t > 660000) GLA.shift();
+        glSakla();
+      }
+      var b = glBaz(nz);
+      if (b) TUM.forEach(function (x) {
+        var s = x[0], p = FY[s];
+        if (!(p / b.f[s] >= 1.018) || GLK[s] > nz - 14400000 || GLB[s] > nz - 45000 || glKac >= 3 || !(EV[s].tk / p <= 0.004)) return;
+        GLB[s] = nz; glKac++;
+        glBak(s, b.f).then(function () { glKac--; }, function () { glKac--; });
+      });
+      var pb = GLA[GLA.length - 2] || GLA[GLA.length - 1];   // V55 💥: 1-2 dk onceki goruntu
+      if (pb && nz - pb.t < 150000) TUM.forEach(function (x) {
+        var s = x[0], p = FY[s];
+        if (!(p / pb.f[s] >= 1.09) || GLK['x' + s] > nz - 14400000 || GLB['x' + s] > nz - 20000 || glKac >= 5 || !(EV[s].tk / pb.f[s] <= 0.01)) return;
+        GLB['x' + s] = nz; glKac++;
+        glPat(s).then(function () { glKac--; }, function () { glKac--; });
+      });
+      glYaz(nz);
+    }
+    function glHisse(s) {   // hisse tokenlari NVDAB ile ayni izin grubunda; coin basina bir kez
+      if (GLH[s] !== undefined) return Promise.resolve(GLH[s]);
+      if (!/^[A-Z]{2,5}B$/.test(EV[s].c)) return Promise.resolve(GLH[s] = false);
+      return sirayla('/api/v3/exchangeInfo?symbols=' + encodeURIComponent(JSON.stringify([s, 'NVDABUSDT'])), 6000).then(function (j) {
+        var z = {}; j.symbols.forEach(function (x) { z[x.symbol] = JSON.stringify(((x.permissionSets || [[]])[0] || []).slice().sort()); });
+        return GLH[s] = z[s] === z.NVDABUSDT;
+      });
+    }
+    function glOlc(K, p, v24, tepe) {   // K: 1 dk mumlar (sonuncu suren). Esiklere uyuyorsa hareketin bas fiyatini dondurur, yoksa 0
+      var n = K.length; if (n < 300 || !(v24 >= 5e5) || !(p > 0)) return 0;
+      var c = function (i) { return +K[n - 1 - i][4]; }, q = function (i) { return +K[n - 1 - i][7]; }, bas = c(10), i, t = 0;
+      if (!(p / bas - 1 >= 0.02) || !(p / c(60) - 1 < 0.05) || !(p >= tepe * 0.99)) return 0;
+      for (i = 1; i < n - 1; i++) { var l = Math.log(c(i) / c(i + 1)); t += l * l; }
+      if (!((p / bas - 1) / (Math.sqrt(t / (n - 2)) * Math.sqrt(10)) >= 4)) return 0;
+      var g = Math.min(1, Math.max(0, (simdiB() - K[n - 1][0]) / 60000)), v5 = q(0) + q(1) + q(2) + q(3) + q(4) + q(5) * (1 - g);
+      return v5 * 288 >= 25 * v24 ? bas : 0;
+    }
+    function glBak(s, f) {
+      return Promise.all([sirayla('/api/v3/klines?interval=1m&limit=1000&symbol=' + s, 6000), sirayla('/api/v3/ticker/24hr?type=MINI&symbol=' + s, 6000),
+        sirayla('/api/v3/klines?interval=1d&limit=1&symbol=' + s, 6000), glHisse(s)]).then(function (R) {
+        if (R[3] || !Array.isArray(R[0])) return;
+        var p = FY[s], bas = glOlc(R[0], p, +R[1].quoteVolume, +R[2][0][2]), nz = Date.now(); if (!bas) return;
+        GLK[s] = nz;
+        var son15 = Object.keys(GLK).filter(function (z) { return z.charAt(0) !== 'x' && nz - GLK[z] < 900000; }).length;
+        if (son15 >= 5) { glSakla(); return; }   // butun piyasa birden kalkti: tek tek coin haberi degil
+        GL.unshift({ s: s, t: nz, bas: bas, tp: p, tt: nz, e: glEskiSira(s, f) }); glSakla(); glYaz(nz);
+      });
+    }
+    function glPat(s) {   // 💥: son 3 mumdan birinde tepe onceki kapanisin >= +%10'u ve o dakikada >= 50 bin $
+      return Promise.all([sirayla('/api/v3/klines?interval=1m&limit=7&symbol=' + s, 6000), glHisse(s)]).then(function (R) {
+        var K = mumlar(R[0]), H = (R[0] || []).map(function (x) { return +x[2]; }), n = K.length, nz = Date.now(); if (R[1]) return;
+        for (var i = Math.max(1, n - 3); i < n; i++) if (K[i - 1].c > 0 && H[i] / K[i - 1].c >= 1.10 && K[i].v >= 50000) {
+          var bas = K[i - 1].c, tp = Math.max(FY[s], H[i]); if (!(FY[s] >= bas + (tp - bas) * 0.5)) return;   // yarisini geri vermis bile
+          GLK['x' + s] = nz; GL = GL.filter(function (x) { return x.s !== s; });
+          GL.unshift({ s: s, t: nz, bas: bas, tp: tp, tt: nz, pat: 1 }); glHal(GL[0], K); glSakla(); glYaz(nz); return;
+        }
+      });
+    }
+    function glHal(x, K) { var o = hacimOlc(K, 1, simdiB()); if (o) x.hv = hacBirim(o.son1) + ' ' + ({ 'büyüyor': '↑', 'sönüyor': '↓' }[o.hal] || '→'); }
+    function glHacim(id) {   // 💥 serittekilerin son 1 dk hacmi (15 sn'de bir; yoksa istek yok)
+      if (TRM || id !== dongu || duraklat) return;
+      Promise.all(GL.filter(function (x) { return x.pat; }).slice(0, 3).map(function (x) {
+        return sirayla('/api/v3/klines?interval=1m&limit=7&symbol=' + x.s, 5000).then(function (k) { glHal(x, mumlar(k)); }, function () {});
+      })).then(function () { if (id === dongu) setTimeout(function () { glHacim(id); }, 15000); });
+    }
+    function glYaz(nz) {
+      var once = GL.length;
+      GL = GL.filter(function (x) {
+        var p = FY[x.s]; if (!(p > 0)) return true;
+        if (p > x.tp) { x.tp = p; x.tt = nz; }
+        if (x.pat) return p >= x.bas + (x.tp - x.bas) * 0.5 && nz - x.tt < 900000;   // V55 💥: yukselisin yarisini geri verince
+        return p >= x.tp * 0.98 && nz - x.tt < 600000;
+      });
+      if (GL.length !== once) glSakla();
+      if (nz < glDok || dokunuyor && nz < dokunuyor) return;   // parmak ekrandayken yer degistirmez
+      var L = GL.filter(function (x) { return EV[x.s]; }).slice(0, 3), k = L.map(function (x) { return x.s + (x.pat ? '!' : ''); }).join(), el = $('glSerit');
+      if (k !== glCiz) {
+        var h0 = el.offsetHeight; el.innerHTML = '';
+        L.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-s', x.s); b.innerHTML = '<b></b><i class="sayi"></i>'; b.firstChild.textContent = (x.pat ? '💥 ' : '🚨 ') + EV[x.s].c; el.appendChild(b); });
+        el.className = 'glSerit' + (L.length ? ' var' : ''); glCiz = k; el.zaman = nz;
+        var fark = el.offsetHeight - h0; if (fark && window.pageYOffset > 0) window.scrollBy(0, fark);   // alttaki satirlar ekranda oldugu yerde kalsin
+      }
+      L.forEach(function (x, i) {
+        var b = el.children[i], y = (FY[x.s] / x.bas - 1) * 100, sr = glSira(x.s);
+        var m = (x.e && x.e > sr ? 'S' + x.e + '→' : 'S') + sr + ' <em>' + (y < 0 ? '−' : '+') + '%' + tr(Math.abs(y), x.pat ? 0 : 1) + '</em>' + (x.hv ? ' ' + x.hv : '');
+        if (b.m !== m) { b.lastChild.innerHTML = m; b.m = m; }
+        var c = nz - x.t < 10000 ? 'yeni' : ''; if (b.className !== c) b.className = c;
+      });
+      window.__gelen = GL;
+    }
+    $('glSerit').addEventListener('pointerdown', function () { glDok = Date.now() + 1500; });
+    $('glSerit').addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button') : null;
+      if (b && Date.now() - this.zaman > 600) alEkrani(b.getAttribute('data-s'));   // tam basarken degistiyse yanlis coin acilmasin
+    });
+    function glIsin(id) {   // acilista 10 dk onceki fiyatlar (bir kez; al ekranindan donuste gerekmez)
+      if (TRM || id !== dongu || duraklat) return;
+      var bz = glBaz(Date.now()); if (bz && Date.now() - bz.t > 120000) return;   // yeterince eski goruntu zaten var
+      if (!TUM.length) { setTimeout(function () { glIsin(id); }, 1000); return; }
+      var L = TUM.map(function (x) { return x[0]; }), G = [], f = {}, t = Date.now() - 600000;
+      for (var i = 0; i < L.length; i += 100) G.push(L.slice(i, i + 100));
+      Promise.all(G.map(function (g) {
+        return sirayla('/api/v3/ticker?windowSize=10m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(g)), 8000).then(function (j) { j.forEach(function (r) { if (+r.openPrice > 0) f[r.symbol] = +r.openPrice; }); });
+      })).then(function () { GLA = [{ t: t, f: f }].concat(GLA.filter(function (x) { return x.t > t; })); }, function () {});
+    }
+    function basla() { dongu++; duraklat = false; var id = dongu; setTimeout(function () { glIsin(id); }, 2500); saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); setTimeout(function () { renkCek(id); glHacim(id); }, 3000); }
     setInterval(saatAl, 1800000);   // V42: Binance saati 30 dk'da bir
     function durdur() { duraklat = true; dongu++; }
     listeTazele = function () { if (duraklat || Date.now() - sonFiyat > 2500) basla(); };
