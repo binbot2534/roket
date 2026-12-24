@@ -64,6 +64,10 @@ body.bayat #cv,body.bayat #gSag{opacity:.45}
 .derinSatir b{font-weight:600;color:var(--yazi)}
 .sat{height:48px;border:0;border-radius:14px;background:var(--kirmizi);color:#fff;font-size:16px;font-weight:700;width:100%;font-family:inherit;flex:none}
 .sat.al{background:var(--yesil)}
+.satS{display:flex;gap:8px;flex:none}.satS .sat{flex:1.5;width:auto;min-width:0}
+.bekD{flex:1;min-width:0;height:48px;border:1px solid var(--turuncu);border-radius:14px;background:#0f151c;color:var(--turuncu);font-size:15px;font-weight:700;font-family:inherit}.bekD.ac{background:#241a0c}.bekD:disabled{opacity:.5}
+.evet.bek{background:var(--turuncu);color:#0b0f14}
+.bekleSat:empty{display:none}
 .sat:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .sat:active{opacity:.85}
 .perde{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;flex-direction:column;justify-content:flex-end;z-index:5}
@@ -317,6 +321,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V69 (kullanici 24.12 18:58, bot V17.04): satis ekraninda ⏸️ Bekle / ↩️ Normale dön (Hepsini sat'in solunda; bk=0/1 yoksa dugme yok) -> kar_COIN_b1|b0_kod.
   // V68 (bot V17.03): yalniz TR'deki 📌 satiri da satis ekranini acar (tr=1; kar / 🎯 dugmeleri yok, Hepsini sat -> bot TR'de satar); Hizli Al yazisi: bos parasi olan kasa alir.
   // V67 (kullanici 24.12 18:09, bot V17.02): iki kasa tek ekranda: 📌 satirinda TR'deki miktar da toplama girer (tq, tm: $ maliyet), yalniz TR'deki
   //   pozisyon kendi satirinda (tr=1); ustte toplam kasa (gk, trk, kt); satis ekraninda toplam + global / TR ayri ayri.
@@ -494,6 +499,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var TQ = sayiAl('tq') > 0 && sayiAl('tm') > 0 ? sayiAl('tq') : 0, TM = TQ ? sayiAl('tm') : 0;   // V67: ayni coinin TR'deki miktari ve $ maliyeti
   var D = Math.max(0, Math.min(10, Math.round(sayiAl('d')) || 6));
   var BS = String(P.bs || '') === '1';   // V56
+  var BK = P.bk === undefined || P.bk === '' ? null : String(P.bk) === '1', bekDug = null;   // V69: null = bot bilmiyor (dugme yok)
   var HT = String(P.ht || 'hedef');
   var EMIR = String(P.e || '').replace(/[^0-9/]/g, '');
   // V11: hedef emir fiyatlari (bot verir); dolumlar fiyat hareketinden: fiyat emrin USTUNDE islem gorduyse o emir dolmustur
@@ -680,7 +686,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (TR1) { $('kzEt').innerHTML = 'Yalnız TR<br>komisyon dahil'; document.body.classList.add('tr1'); }   // V68
     if (TQ) { var oT = document.createElement('div'); oT.className = 'alt sayi'; oT.id = 'ozetTR'; $('ozet').parentNode.appendChild(oT); $('kzEt').innerHTML = 'Global + TR<br>komisyon dahil'; $('ozet').textContent = 'Global ' + tr(M * Q, 0) + ' $ · TR ' + tr(TM * TQ, 0) + ' $ yatırım · maliyet ' + tr(M, D); }   // V67
     $('emir').textContent = EMIR ? EMIR : 'yok';
-    if (BS) { var bkS = document.createElement('div'); bkS.className = 'bekleSat'; bkS.id = 'bekleSat'; $('ozet').parentNode.appendChild(bkS); }
+    if (BS || BK !== null) { var bkS = document.createElement('div'); bkS.className = 'bekleSat'; bkS.id = 'bekleSat'; $('ozet').parentNode.appendChild(bkS); }
     if (HT === 'iz') $('m1e').textContent = 'İz korumaya';
     if (HT === 'senin') $('m1e').textContent = 'Fiyatına';
   }
@@ -711,7 +717,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   }
   var EO = !AL && String(P.eo) !== '0', eDug = null;   // V55 🎯: EO = satis emri acik; V57: al ekrani her acilista KAPALI baslar
   function emirDugYaz() {
-    if (BS && $('bekleSat')) $('bekleSat').textContent = EO ? '⏸️ Stop yok: düşerse bot satmaz' : '⏸️ Beklemede · bot satmaz, stop yok';
+    if ($('bekleSat')) $('bekleSat').textContent = BS ? (EO ? '⏸️ Stop yok: düşerse bot satmaz' : '⏸️ Beklemede · bot satmaz, stop yok') : BK ? '⏸️ Beklemede · yalnız senin stopun çalışır' : '';
+    if (bekDug) { bekDug.textContent = BK ? '↩️ Normale dön' : '⏸️ Bekle'; bekDug.className = 'bekD' + (BK ? ' ac' : ''); }
     if (!eDug) return;
     eDug.textContent = EO ? (AL ? '🎯 Satış emri açık' : '🎯 Emir açık') : (AL ? '🎯 Satış emri kapalı' : '🎯 Emir kapalı');
     eDug.className = 'emirD' + (EO ? '' : ' kap'); eDug.setAttribute('aria-pressed', EO ? 'true' : 'false');
@@ -719,6 +726,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function emirKapaliGoster() { HT = 'hedef'; H = 0; EP = []; EMIR = ''; $('emir').textContent = 'kapalı'; $('emir').style.color = ''; }
   function pozSakla(o) {   // V63: listeye donup yeniden girince ekran eski kari gostermesin (botun yeni adresi gelene kadar)
     if (!LISTE_DONUS || AL) return;
+    if (BK !== null) { o.bk = BK ? 1 : 0; o.bs = BS ? 1 : ''; o.st = ST > 0 ? ST : ''; o.ht = HT === 'hedef' ? '' : HT; o.iz = IZ > 0 ? IZ : ''; }   // V69
     var a = pzdOku(); o.z = Date.now(); Object.keys(a).forEach(function (k) { if (o.z - a[k].z > 86400000) delete a[k]; }); a[SYM] = o;
     ['localStorage', 'sessionStorage'].forEach(function (D) { try { window[D].setItem('canli_pzd' + LSK, JSON.stringify(a)); } catch (e) {} });
   }
@@ -734,6 +742,19 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     karYaz(); istek();
     hata(ac ? '✅ Satış emri açılıyor: bot normal kâr hedefine göre yeniden kurar. Sonuç sohbette.' : '✅ Satış emri kapatılıyor: kâr hedefinde satmaz' + (BS ? '. Stop da yok, bot satmaz' : ', zarar stopu çalışır') + '. Sonuç sohbette.', true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Satış emri') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
+    boyut();
+  }
+  function bekleGonder(ac) {   // V69: kar_COIN_b1|b0_kod
+    var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + (ac ? 'b1' : 'b0') + '_' + NONCE, gitti = false;
+    window.__karLink = link;
+    try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
+    if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
+    if (!gitti) { hata('İstek gönderilemedi. Sohbete "' + (ac ? 'bekle ' : '') + COIN.toLowerCase() + '" yaz.'); boyut(); return; }
+    karSon = Date.now();
+    if (ac) { BK = true; BS = true; ST = 0; EO = false; emirKapaliGoster(); pozSakla({ k: SECK, h: '', ep: '', e: '', eo: 0 }); karYaz(); istek(); }
+    else { bekDug.disabled = true; bekDug.textContent = 'İstendi…'; }
+    hata(ac ? '⏸️ Bekle bota gitti: bot satmaz. Stop ya da hedef koymak istersen düğmeleri sohbette.' : '↩️ Normal takibe dönüş bota gitti; sonuç sohbette.', true);
+    setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && /^(⏸|↩)/.test(hh.textContent)) { hh.style.display = 'none'; boyut(); } }, 8000);
     boyut();
   }
   function emirBas() {
@@ -809,6 +830,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     dugme('−', 0, -1, $('karEt')); dugme('Maliyete', MAL, 0);
   }
   if (AL ? SYM : (P.eo !== undefined && M > 0 && Q > 0)) { eDug = document.createElement('button'); eDug.type = 'button'; eDug.id = 'emirDugme'; if (AL) { $('satDugme').parentNode.insertBefore(eDug, $('satDugme')); eDug.addEventListener('click', emirBas); } else $('karSatir').appendChild(eDug); }   // V55
+  if (!AL && BK !== null && NONCE && BOT && M > 0 && Q > 0) (function () {   // V69: [⏸️ Bekle][Hepsini sat]
+    var k = document.createElement('div'), s = $('satDugme'); k.className = 'satS'; s.parentNode.insertBefore(k, s);
+    bekDug = document.createElement('button'); bekDug.type = 'button'; bekDug.id = 'bekleDugme'; k.appendChild(bekDug); k.appendChild(s); s.textContent = 'Hepsini sat';
+    bekDug.addEventListener('click', function () {
+      if (Date.now() - karSon < 2500) return;
+      if (BK) { titret(); tgIle(function () { bekleGonder(false); }); } else onayAc('bekle');
+    });
+  })();
   function raporGonder() {
     if (!BOT || !/^[A-Z0-9]{1,20}$/.test(COIN)) { hata('Bu ekran rapor isteyemiyor. Sohbete "' + COIN.toLowerCase() + '" yaz (5 günlük rapor gelir).'); boyut(); return; }
     var tg = TG(), link = 'https://t.me/' + BOT + '?start=rapor_' + COIN, gitti = false;
@@ -1520,6 +1549,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       $('onayYazi').textContent = 'Fiyat (' + tr(alis, D) + ') yeni hedefin (' + tr(yh, D) + ') üstünde: emirler konunca hemen satılır. '
         + 'Tahmini sonuç: ' + (pnl2 >= 0 ? '+' : '−') + tr(pnl2, 2) + ' ' + PB;
       ev.className = 'evet'; ev.textContent = 'Evet, ' + karBicim(k) + ' yap';
+    } else if (tur === 'bekle') {   // V69
+      $('onayBaslik').textContent = COIN + ' beklemeye alınsın mı?';
+      $('onayYazi').textContent = 'Bot satmaz: kâr hedefi, iz ve zarar stopu kapanır. Fiyat düşse de satmaz.' + (TQ && P.ta ? ' TR\'deki de beklemeye alınır.' : '');
+      ev.className = 'evet bek'; ev.textContent = 'Evet, beklet';
     } else {
       if (!(alis > 0)) return;
       $('onayBaslik').textContent = COIN + ' satılsın mı?';
@@ -1558,6 +1591,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function evetIsle(tur, onayK) {
     if (tur === 'kar') { karGonder(onayK); return; }
     if (tur === 'emir') { emirGonder(true); return; }   // V55
+    if (tur === 'bekle') { bekleGonder(true); return; }   // V69
     if (tur === 'limit') { limGonder(); return; }   // V21
     if (AL) {
       if (alGonder()) {
@@ -1964,7 +1998,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       gidiyor = true; titret();
       var Q = {}, dg = null; Object.keys(o).forEach(function (k) { if (k !== '_') Q[k] = o[k]; });
       dg = pzdOku()[o.s];
-      if (dg && dg.z > (parseFloat(o.z) || 0)) ['k', 'h', 'ep', 'e', 'et', 'eo'].forEach(function (k) { if (dg[k] === undefined || dg[k] === '') delete Q[k]; else Q[k] = String(dg[k]); });
+      if (dg && dg.z > (parseFloat(o.z) || 0)) ['k', 'h', 'ep', 'e', 'et', 'eo'].concat(dg.bk === undefined ? [] : ['bk', 'bs', 'st', 'ht', 'iz']).forEach(function (k) { if (dg[k] === undefined || dg[k] === '') delete Q[k]; else Q[k] = String(dg[k]); });
       if (TRM) Q.x = 'tr'; Q.ls = '1';
       git('#' + Object.keys(Q).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(Q[k]); }).join('&'));
     });
