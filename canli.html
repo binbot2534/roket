@@ -1903,16 +1903,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div><div id="lsPoz"></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
-      + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).'
-      + ' 📌 en üstteki satırlar açık pozisyonların: yüzde kâr/zararın, dokununca satış ekranı. Yeni alım ya da satış, bu sayfayı kapatıp 🚀 Canlı ile yeniden açınca görünür.</div>'
-      + '<div class="lsNot">Sağdaki düğme: sayı günün değişimi, rengi son 5 dakika (yeşil çıkıyor, kırmızı düşüyor, gri aynı). Hacmin yanındaki yüzde: fiyatın dünün (UTC) tepesine göre yeri; artı = dünün tepesini geçmiş, %5 ve üstü yeşil. 15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
-      + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + 'Bunlar ilk ' + LS_N + ' coinin içinde süzer. ⤴️: BÜTÜN coinler içinde günün tepesini son 5 dakikada yapanlar ('
-      + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer). 1 dk: BÜTÜN coinler içinde son 1 dakikanın hacmi kendi ortalama dakikasının (24 saat) en az 10 katı ve en az 2.000 $' + (TRM ? ' karşılığı' : '') + ' olanlar; en yüksek kat üstte. 1 dk 18K 15x = son dakikada 18 bin, olağanın 15 katı; fiyat o dakikada çıkıyorsa yeşil, düşüyorsa kırmızı. Hacmi azalan coin 2 dakika daha altta kalır (40 sn önce 15x). Seçimin hatırlanır.</div>'
-      + (TRM ? '' : '<div class="lsNot">🚨 üstteki şerit: bütün coinler içinde aniden hızlanan. Son 10 dakikada en az %2 ve kendi olağan hareketinin en az 4 katı artmış, 5 dakikalık hacmi 24 saat ortalamasının en az 25 katı, günün tepesinde, son 1 saatte henüz %5\'ten az gitmiş, 24 saat hacmi 500 bin $ üstü olan coin 2 dakika izlenir; yükselişin en az %70\'ini koruyorsa yanar (bir anda fırlayıp dönenler hiç yanmaz). Yüzde: hareketin başından beri. Tepeden %2 dönünce ya da 10 dakika yeni tepe yapmayınca kalkar. Al sinyali değil.</div>')
-      + '<div class="lsNot">⭐ favoriler (al ekranındaki yıldız) hep en üstte durur, süzme onları gizlemez. Hacim rengi: son 5 dakikanın hacmi olağanın en az 2 katıyken fiyat çıkıyor ve alıcı ağırsa yeşil, düşüyor ve satıcı ağırsa kırmızı.</div>'
-      + '<div class="lsNot">💧 şu an sığ: son 15 dakikanın hacmi 2 bin $' + (TRM ? ' karşılığının' : '') + ' altında; hacim gelince kalkar. '
-      + '⤴️ günün tepesi son 5 dakika içinde (botta 15 dk). '
-      + '⏳ yavaş tırmanış: günün tepesine son +%3 2 saatten uzun sürdü (bilgi).</div>'
       + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
     document.body.appendChild(kok);
     var satirlar = $('lsSatirlar'), SAT = [], FAV = {}; favOku().forEach(function (c) { FAV[c] = 1; });   // V55
