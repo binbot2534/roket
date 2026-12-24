@@ -314,6 +314,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V65 (kullanici 24.12 14:17-14:20, CRV/CYBER tek vurusluk igne): 🚨 seridi 2 dakika onayli: fark edilince izlenir (GLO), 1. ve 2. dakikada yukselisin
+  //   en az %70'i duruyorsa yanar, yoksa hic gorunmez (sonra yeniden hizlanirsa tekrar denenir). 💥 seritten kalkti. Olcum (scripts/serit_olc.py, 406 coin
+  //   30 gun): 🚨 once -%3: %21 -> %13, once +%3 %50 -> %52, gunde ~14 -> ~7; 💥 gorunce alan %70 once -%3, bekletince de duzelmiyor.
   // V64 (kullanici 24.12 11:07 'hala gercegi yansitmiyor'): al ve satis ekranindaki hacim satiri tek tek ISLEMLERDEN, saniyelik: '1 dk hacim 10B ↑ · alıcı %37
   //   · yükseliyor'. Ok = son 60 sn'nin hacmi onceki 3 dk ortalamasina gore (>=1,4 ↑, <=0,6 ↓, arasi →). Kelime YALNIZ fiyatin yonu: son 30 sn'nin agirlikli
   //   ortalamasi + son fiyat, onceki 60 sn'nin ortalamasina gore (%0,2 giris, %0,05 cikis). Olcum (9 coin, 100 dk): cikisi kacirma %91 -> %10, dusus %75 -> %14.
@@ -873,14 +876,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     for (i = 0; i < 5; i++) { v5 += x(i, 'v'); b5 += x(i, 'b'); }
     var son1 = x(0, 'v') + x(1, 'v') * (1 - g), alici1 = son1 > 0 ? (x(0, 'b') + x(1, 'b') * (1 - g)) / son1 : 0;
     var a5 = v5 > 0 ? b5 / v5 : 0, dg = x(5, 'c') > 0 ? x(0, 'c') / x(5, 'c') - 1 : 0, cok = v5 >= 10 * olagan1;
-    var yon = cok && b5 > 0 ? (dg > 0 && a5 >= 0.55 ? 1 : dg < 0 && a5 <= 0.45 ? -1 : 0) : 0, eski = 0;
-    for (i = 5; i < Math.min(n, 20); i++) eski = Math.max(eski, x(i, 'v'));
-    // V60: hal: son 3 dakikanin fiyat degisimi (%0,5) + alici payi (%50); sonuyor = son 3 dk ortalamasi, son 20 dk'nin en yuksek dakikasinin 1/5'inden az
-    var tepe = Math.max(eski, x(0, 'v'), x(1, 'v'), x(2, 'v'), x(3, 'v'), x(4, 'v')), v3 = x(0, 'v') + x(1, 'v') + x(2, 'v') + x(3, 'v') * (1 - g), b3 = x(0, 'b') + x(1, 'b') + x(2, 'b') + x(3, 'b') * (1 - g);
-    var p3 = x(4, 'c') * (1 - g) + x(3, 'c') * g, d3 = p3 > 0 ? x(0, 'c') / p3 - 1 : 0, a3 = v3 > 0 && b3 > 0 ? b3 / v3 : -1;
-    var hy = a3 < 0 ? 0 : d3 >= 0.005 && a3 >= 0.5 ? 1 : d3 <= -0.005 && a3 <= 0.5 ? -1 : 0, son = v3 / 3 < 0.2 * tepe;
-    var hal = !cok ? (eski >= 10 * olagan1 ? 'hacim sönüyor' : 'normal') : hy < 0 ? 'satış ağır' : son ? 'hacim sönüyor' : hy > 0 ? 'alım sürüyor' : 'kararsız';
-    return { yon: yon, v5: v5, son1: son1, alici: alici1, cok: cok, hal: hal };
+    var yon = cok && b5 > 0 ? (dg > 0 && a5 >= 0.55 ? 1 : dg < 0 && a5 <= 0.45 ? -1 : 0) : 0;
+    return { yon: yon, v5: v5, son1: son1, alici: alici1, cok: cok };
   }
   function hacBirim(x) { return x >= 1e6 ? tr(x / 1e6, 2) + 'M' : x >= 1e3 ? tr(x / 1e3, 0) + 'B' : tr(x, 0); }
   // ---- V64: son islemler (aggTrade) ----
@@ -1911,7 +1908,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="lsNot">Sağdaki düğme: sayı günün değişimi, rengi son 5 dakika (yeşil çıkıyor, kırmızı düşüyor, gri aynı). Hacmin yanındaki yüzde: fiyatın dünün (UTC) tepesine göre yeri; artı = dünün tepesini geçmiş, %5 ve üstü yeşil. 15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
       + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + 'Bunlar ilk ' + LS_N + ' coinin içinde süzer. ⤴️: BÜTÜN coinler içinde günün tepesini son 5 dakikada yapanlar ('
       + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer). 1 dk: BÜTÜN coinler içinde son 1 dakikanın hacmi kendi ortalama dakikasının (24 saat) en az 10 katı ve en az 2.000 $' + (TRM ? ' karşılığı' : '') + ' olanlar; en yüksek kat üstte. 1 dk 18K 15x = son dakikada 18 bin, olağanın 15 katı; fiyat o dakikada çıkıyorsa yeşil, düşüyorsa kırmızı. Hacmi azalan coin 2 dakika daha altta kalır (40 sn önce 15x). Seçimin hatırlanır.</div>'
-      + (TRM ? '' : '<div class="lsNot">🚨 üstteki şerit: bütün coinler içinde aniden hızlanan. Son 10 dakikada en az %2 ve kendi olağan hareketinin en az 4 katı artmış, 5 dakikalık hacmi 24 saat ortalamasının en az 25 katı, günün tepesinde, son 1 saatte henüz %5\'ten az gitmiş, 24 saat hacmi 500 bin $ üstü. Yüzde: hareketin başından beri. Tepeden %2 dönünce ya da 10 dakika yeni tepe yapmayınca kalkar. 💥: 1 dakikada en az %10 ve en az 50 bin $ hacimle fırlayan; yanında son 1 dakikanın hacmi (↑ alım sürüyor, ↓ satış ağır, → ikisi de değil); yükselişin yarısını geri verince kalkar. İkisi de al sinyali değil.</div>')
+      + (TRM ? '' : '<div class="lsNot">🚨 üstteki şerit: bütün coinler içinde aniden hızlanan. Son 10 dakikada en az %2 ve kendi olağan hareketinin en az 4 katı artmış, 5 dakikalık hacmi 24 saat ortalamasının en az 25 katı, günün tepesinde, son 1 saatte henüz %5\'ten az gitmiş, 24 saat hacmi 500 bin $ üstü olan coin 2 dakika izlenir; yükselişin en az %70\'ini koruyorsa yanar (bir anda fırlayıp dönenler hiç yanmaz). Yüzde: hareketin başından beri. Tepeden %2 dönünce ya da 10 dakika yeni tepe yapmayınca kalkar. Al sinyali değil.</div>')
       + '<div class="lsNot">⭐ favoriler (al ekranındaki yıldız) hep en üstte durur, süzme onları gizlemez. Hacim rengi: son 5 dakikanın hacmi olağanın en az 2 katıyken fiyat çıkıyor ve alıcı ağırsa yeşil, düşüyor ve satıcı ağırsa kırmızı.</div>'
       + '<div class="lsNot">💧 şu an sığ: son 15 dakikanın hacmi 2 bin $' + (TRM ? ' karşılığının' : '') + ' altında; hacim gelince kalkar. '
       + '⤴️ günün tepesi son 5 dakika içinde (botta 15 dk). '
@@ -2466,12 +2463,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     $('lsBtc').addEventListener('click', function () { alEkrani(BTCS); });
     // ---- V54: 🚨 Geliyor seridi ----
-    var GLA = [], GL = [], GLK = {}, GLB = {}, GLH = {}, glKac = 0, glDok = 0, glCiz = '', GL_ANA = 'canli_gelen' + LSK;   // GLA = dakikalik fiyat goruntuleri {t, f}; GL = serittekiler
+    var GLO = {}, GLA = [], GL = [], GLK = {}, GLB = {}, GLH = {}, glKac = 0, glDok = 0, glCiz = '', GL_ANA = 'canli_gelen' + LSK;   // GLA = dakikalik fiyat goruntuleri {t, f}; GL = serittekiler; GLO[s] = {t, bas, tp, e, b}: 2 dk onay bekleyen
     if (!TRM) try {
       var gk = JSON.parse(sessionStorage.getItem(GL_ANA) || '{}');   // al ekranina gidip donunce kaybolmasin
-      GLA = Array.isArray(gk.a) ? gk.a : []; GL = Array.isArray(gk.g) ? gk.g : []; GLK = gk.k || {};
-    } catch (e) { GLA = []; GL = []; GLK = {}; }
-    function glSakla() { try { sessionStorage.setItem(GL_ANA, JSON.stringify({ a: GLA, g: GL, k: GLK })); } catch (e) {} }
+      GLA = Array.isArray(gk.a) ? gk.a : []; GL = (Array.isArray(gk.g) ? gk.g : []).filter(function (x) { return !x.pat; }); GLK = gk.k || {}; GLO = gk.o || {};
+    } catch (e) { GLA = []; GL = []; GLK = {}; GLO = {}; }
+    function glSakla() { try { sessionStorage.setItem(GL_ANA, JSON.stringify({ a: GLA, g: GL, k: GLK, o: GLO })); } catch (e) {} }
     function glSira(s) { for (var i = 0; i < TUM.length; i++) if (TUM[i][0] === s) return i + 1; return 0; }
     function glEskiSira(s, f) {   // 10 dk once kacinci siradaydi
       if (!f || !(f[s] > 0) || !(AC[s] > 0)) return 0;
@@ -2489,17 +2486,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var b = glBaz(nz);
       if (b) TUM.forEach(function (x) {
         var s = x[0], p = FY[s];
-        if (!(p / b.f[s] >= 1.018) || GLK[s] > nz - 14400000 || GLB[s] > nz - 45000 || glKac >= 3 || !(EV[s].tk / p <= 0.004)) return;
+        if (!(p / b.f[s] >= 1.018) || GLK[s] > nz - 14400000 || GLO[s] || GLB[s] > nz - 45000 || glKac >= 3 || !(EV[s].tk / p <= 0.004)) return;
         GLB[s] = nz; glKac++;
         glBak(s, b.f).then(function () { glKac--; }, function () { glKac--; });
       });
-      var pb = GLA[GLA.length - 2] || GLA[GLA.length - 1];   // V55 💥: 1-2 dk onceki goruntu
-      if (pb && nz - pb.t < 150000) TUM.forEach(function (x) {
-        var s = x[0], p = FY[s];
-        if (!(p / pb.f[s] >= 1.09) || GLK['x' + s] > nz - 14400000 || GLB['x' + s] > nz - 20000 || glKac >= 5 || !(EV[s].tk / pb.f[s] <= 0.01)) return;
-        GLB['x' + s] = nz; glKac++;
-        glPat(s).then(function () { glKac--; }, function () { glKac--; });
-      });
+      glOnay(nz);
       glYaz(nz);
     }
     function glHisse(s) {   // hisse tokenlari NVDAB ile ayni izin grubunda; coin basina bir kez
@@ -2524,49 +2515,42 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         sirayla('/api/v3/klines?interval=1d&limit=1&symbol=' + s, 6000), glHisse(s)]).then(function (R) {
         if (R[3] || !Array.isArray(R[0])) return;
         var p = FY[s], bas = glOlc(R[0], p, +R[1].quoteVolume, +R[2][0][2]), nz = Date.now(); if (!bas) return;
-        GLK[s] = nz;
-        var son15 = Object.keys(GLK).filter(function (z) { return z.charAt(0) !== 'x' && nz - GLK[z] < 900000; }).length;
-        if (son15 >= 5) { glSakla(); return; }   // butun piyasa birden kalkti: tek tek coin haberi degil
-        GL.unshift({ s: s, t: nz, bas: bas, tp: p, tt: nz, e: glEskiSira(s, f) }); glSakla(); glYaz(nz);
+        GLO[s] = { t: nz, bas: bas, tp: p, e: glEskiSira(s, f), b: 0 }; glSakla();
       });
     }
-    function glPat(s) {   // 💥: son 3 mumdan birinde tepe onceki kapanisin >= +%10'u ve o dakikada >= 50 bin $
-      return Promise.all([sirayla('/api/v3/klines?interval=1m&limit=20&symbol=' + s, 6000), glHisse(s)]).then(function (R) {
-        var K = mumlar(R[0]), H = (R[0] || []).map(function (x) { return +x[2]; }), n = K.length, nz = Date.now(); if (R[1]) return;
-        for (var i = Math.max(1, n - 3); i < n; i++) if (K[i - 1].c > 0 && H[i] / K[i - 1].c >= 1.10 && K[i].v >= 50000) {
-          var bas = K[i - 1].c, tp = Math.max(FY[s], H[i]); if (!(FY[s] >= bas + (tp - bas) * 0.5)) return;   // yarisini geri vermis bile
-          GLK['x' + s] = nz; GL = GL.filter(function (x) { return x.s !== s; });
-          GL.unshift({ s: s, t: nz, bas: bas, tp: tp, tt: nz, pat: 1 }); glHal(GL[0], K); glSakla(); glYaz(nz); return;
-        }
+    function glOnay(nz) {   // V65: her saniye; 1. ve 2. dakikada yukselisin %70'i duruyor mu
+      Object.keys(GLO).forEach(function (s) {
+        var o = GLO[s], p = FY[s], g = nz - o.t; if (!(p > 0) || !EV[s]) { if (g > 240000) delete GLO[s]; return; }
+        if (p > o.tp) o.tp = p;
+        if (g < 60000 || o.b && g < 120000) return;
+        if (g > 240000 || p < o.bas + (o.tp - o.bas) * 0.7) { delete GLO[s]; GLB[s] = nz; glSakla(); return; }
+        if (g < 120000) { o.b = 1; return; }
+        delete GLO[s]; GLK[s] = nz;
+        var son15 = Object.keys(GLK).filter(function (z) { return nz - GLK[z] < 900000; }).length;
+        if (son15 < 5) GL.unshift({ s: s, t: nz, bas: o.bas, tp: p, tt: nz, e: o.e });   // 5 ve ustu: butun piyasa birden kalkti, tek tek coin haberi degil
+        glSakla();
       });
-    }
-    function glHal(x, K) { var o = hacimOlc(K, 1, simdiB()); if (o) x.hv = hacBirim(o.son1) + ' ' + ({ 'alım sürüyor': '↑', 'satış ağır': '↓' }[o.hal] || '→'); }
-    function glHacim(id) {   // 💥 serittekilerin son 1 dk hacmi (15 sn'de bir; yoksa istek yok)
-      if (TRM || id !== dongu || duraklat) return;
-      Promise.all(GL.filter(function (x) { return x.pat; }).slice(0, 3).map(function (x) {
-        return sirayla('/api/v3/klines?interval=1m&limit=20&symbol=' + x.s, 5000).then(function (k) { glHal(x, mumlar(k)); }, function () {});
-      })).then(function () { if (id === dongu) setTimeout(function () { glHacim(id); }, 15000); });
+      window.__onay = GLO;
     }
     function glYaz(nz) {
       var once = GL.length;
       GL = GL.filter(function (x) {
         var p = FY[x.s]; if (!(p > 0)) return true;
         if (p > x.tp) { x.tp = p; x.tt = nz; }
-        if (x.pat) return p >= x.bas + (x.tp - x.bas) * 0.5 && nz - x.tt < 900000;   // V55 💥: yukselisin yarisini geri verince
         return p >= x.tp * 0.98 && nz - x.tt < 600000;
       });
       if (GL.length !== once) glSakla();
       if (nz < glDok || dokunuyor && nz < dokunuyor) return;   // parmak ekrandayken yer degistirmez
-      var L = GL.filter(function (x) { return EV[x.s]; }).slice(0, 3), k = L.map(function (x) { return x.s + (x.pat ? '!' : ''); }).join(), el = $('glSerit');
+      var L = GL.filter(function (x) { return EV[x.s]; }).slice(0, 3), k = L.map(function (x) { return x.s; }).join(), el = $('glSerit');
       if (k !== glCiz) {
         var h0 = el.offsetHeight; el.innerHTML = '';
-        L.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-s', x.s); b.innerHTML = '<b></b><i class="sayi"></i>'; b.firstChild.textContent = (x.pat ? '💥 ' : '🚨 ') + EV[x.s].c; el.appendChild(b); });
+        L.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-s', x.s); b.innerHTML = '<b></b><i class="sayi"></i>'; b.firstChild.textContent = '🚨 ' + EV[x.s].c; el.appendChild(b); });
         el.className = 'glSerit' + (L.length ? ' var' : ''); glCiz = k; el.zaman = nz;
         var fark = el.offsetHeight - h0; if (fark && window.pageYOffset > 0) window.scrollBy(0, fark);   // alttaki satirlar ekranda oldugu yerde kalsin
       }
       L.forEach(function (x, i) {
         var b = el.children[i], y = (FY[x.s] / x.bas - 1) * 100, sr = glSira(x.s);
-        var m = (x.e && x.e > sr ? 'S' + x.e + '→' : 'S') + sr + ' <em>' + (y < 0 ? '−' : '+') + '%' + tr(Math.abs(y), x.pat ? 0 : 1) + '</em>' + (x.hv ? ' ' + x.hv : '');
+        var m = (x.e && x.e > sr ? 'S' + x.e + '→' : 'S') + sr + ' <em>' + (y < 0 ? '−' : '+') + '%' + tr(Math.abs(y), 1) + '</em>';
         if (b.m !== m) { b.lastChild.innerHTML = m; b.m = m; }
         var c = nz - x.t < 10000 ? 'yeni' : ''; if (b.className !== c) b.className = c;
       });
@@ -2587,7 +2571,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         return sirayla('/api/v3/ticker?windowSize=10m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(g)), 8000, 2).then(function (j) { j.forEach(function (r) { if (+r.openPrice > 0) f[r.symbol] = +r.openPrice; }); });
       })).then(function () { GLA = [{ t: t, f: f }].concat(GLA.filter(function (x) { return x.t > t; })); }, function () {});
     }
-    function basla() { dongu++; duraklat = false; var id = dongu; setTimeout(function () { glIsin(id); }, 2500); saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); dk1Cek(id); p5Cek(id); setTimeout(function () { renkCek(id); glHacim(id); }, 3000); }
+    function basla() { dongu++; duraklat = false; var id = dongu; setTimeout(function () { glIsin(id); }, 2500); saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); dk1Cek(id); p5Cek(id); setTimeout(function () { renkCek(id); }, 3000); }
     setInterval(saatAl, 1800000);   // V42: Binance saati 30 dk'da bir
     function durdur() { if (!duraklat) durT = Date.now(); duraklat = true; dongu++; }
     // V59: Binance istekleri durdurmusken fiyatlar canli akistan (ayri yol, istek sinirina girmez): liste ve yuzdeler yurumeye devam eder
