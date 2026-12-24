@@ -237,6 +237,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsYuzde.notr{background:#4a5361}
 .lsPz{background:#141d2b;border-left:3px solid var(--turuncu);padding-left:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lsPz:active{background:#1b2738}
+.pzTR{font-style:normal;font-size:10px;font-weight:800;color:#f0b90b;margin-left:5px;vertical-align:2px}
+#lsKasa{padding:7px 16px;font-size:13px;color:var(--soluk);background:#0b0f14}#lsKasa:empty{display:none}
 .lsPz .lsAlt .art{color:var(--yesil)} .lsPz .lsAlt .eks{color:var(--kirmizi)}
 .lsYuzde:active{opacity:.8}
 .lsNot{padding:12px 16px 0;font-size:12px;color:var(--soluk);line-height:1.45}
@@ -314,6 +316,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V67 (kullanici 24.12 18:09, bot V17.02): iki kasa tek ekranda: 📌 satirinda TR'deki miktar da toplama girer (tq, tm: $ maliyet), yalniz TR'deki
+  //   pozisyon kendi satirinda (tr=1); ustte toplam kasa (gk, trk, kt); satis ekraninda toplam + global / TR ayri ayri.
   // V65 (kullanici 24.12 14:17-14:20, CRV/CYBER tek vurusluk igne): 🚨 seridi 2 dakika onayli: fark edilince izlenir (GLO), 1. ve 2. dakikada yukselisin
   //   en az %70'i duruyorsa yanar, yoksa hic gorunmez (sonra yeniden hizlanirsa tekrar denenir). 💥 seritten kalkti. Olcum (scripts/serit_olc.py, 406 coin
   //   30 gun): 🚨 once -%3: %21 -> %13, once +%3 %50 -> %52, gunde ~14 -> ~7; 💥 gorunce alan %70 once -%3, bekletince de duzelmiyor.
@@ -485,6 +489,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var SYM = String(P.s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   var COIN = String(P.c || '').toUpperCase().replace(/[^A-Z0-9]/g, '') || SYM.replace(new RegExp(QA + '$'), '');
   var M = sayiAl('m'), Q = sayiAl('q'), H = sayiAl('h'), ST = sayiAl('st'), IZ = sayiAl('iz'), T0 = sayiAl('t'), Z = sayiAl('z');
+  var TQ = sayiAl('tq') > 0 && sayiAl('tm') > 0 ? sayiAl('tq') : 0, TM = TQ ? sayiAl('tm') : 0;   // V67: ayni coinin TR'deki miktari ve $ maliyeti
   var D = Math.max(0, Math.min(10, Math.round(sayiAl('d')) || 6));
   var BS = String(P.bs || '') === '1';   // V56
   var HT = String(P.ht || 'hedef');
@@ -664,6 +669,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   } else {
     if (!SYM || !(M > 0) || !(Q > 0)) { hata('Pozisyon bilgisi eksik. Telegram\'da "canli" yazıp alttaki 📈 düğmesinden aç.'); }
     $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' ' + PB + ' yatırım';
+    if (TQ) { var oT = document.createElement('div'); oT.className = 'alt sayi'; oT.id = 'ozetTR'; $('ozet').parentNode.appendChild(oT); $('kzEt').innerHTML = 'Global + TR<br>komisyon dahil'; $('ozet').textContent = 'Global ' + tr(M * Q, 0) + ' $ · TR ' + tr(TM * TQ, 0) + ' $ yatırım · maliyet ' + tr(M, D); }   // V67
     $('emir').textContent = EMIR ? EMIR : 'yok';
     if (BS) { var bkS = document.createElement('div'); bkS.className = 'bekleSat'; bkS.id = 'bekleSat'; $('ozet').parentNode.appendChild(bkS); }
     if (HT === 'iz') $('m1e').textContent = 'İz korumaya';
@@ -1377,10 +1383,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     sonCiz = Date.now(); window.__ciz = (window.__ciz || 0) + 1;
     var b = alis, simdi = Date.now();
     if (!AL && b > 0 && M > 0 && Q > 0) {
-      var pnl = (b - M) * Q - b * Q * 0.001, yzd = pnl / (M * Q) * 100, renk = pnl >= 0 ? YESIL : KIRMIZI;
+      var pG = (b - M) * Q - b * Q * 0.001, pT = TQ ? (b - TM) * TQ - b * TQ * 0.001 : 0, pnl = pG + pT, yzd = pnl / (M * Q + TM * TQ) * 100;   // V67: TR dahil
+      if (TQ) { $('ozetTR').textContent = 'Global ' + (pG >= 0 ? '+' : '−') + tr(pG, 2) + ' $ · TR ' + (pT >= 0 ? '+' : '−') + tr(pT, 2) + ' $'; }
+      var renk = pnl >= 0 ? YESIL : KIRMIZI;
       $('pnl').textContent = (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' ' + PB; $('pnl').style.color = renk;
       $('yuzde').textContent = yz(yzd); $('yuzde').style.color = renk;
-      $('elde').textContent = tr(b * Q * 0.999, b * Q >= 1000 ? 0 : 2) + ' ' + PB;
+      $('elde').textContent = tr(b * (Q + TQ) * 0.999, b * (Q + TQ) >= (TQ ? 100 : 1000) ? 0 : 2) + ' ' + PB;
       var hedefFiyat = HT === 'iz' ? IZ : H;
       if (hedefFiyat > 0) {
         var kx = HT === 'iz' ? Math.max(0, (1 - hedefFiyat / b) * 100) : (hedefFiyat / b - 1) * 100, kd = kx >= 10 ? 1 : 2;   // V7: '+%10,…' kesilmesin
@@ -1509,6 +1517,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var pnl = (alis - M) * Q - alis * Q * 0.001;
       $('onayYazi').textContent = 'Cüzdandaki ' + COIN + "'nin tamamı en iyi alış fiyatından satılır (şu an " + tr(alis, D) + '). '
         + 'Bekleyen satış emirleri önce iptal edilir. Tahmini sonuç: ' + (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' ' + PB;
+      if (TQ) { var pT2 = (alis - TM) * TQ - alis * TQ * 0.001; $('onayYazi').textContent += (P.ta ? '. TR\'deki de satılır: ' : '. TR\'deki satılmaz (ayna kapalı): ') + (pT2 >= 0 ? '+' : '−') + tr(pT2, 2) + ' $'; }   // V67
       ev.className = 'evet'; ev.textContent = 'Evet, sat';
     }
     onayTur = tur; onayK = k || 0;
@@ -1900,7 +1909,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<button type="button" id="lsSD" aria-pressed="false" aria-label="Son 1 dakikada hacmi patlayanlar">1 dk</button>'   // V61
       + '<span class="say sayi" id="lsSay"></span></div>'
       + '<div class="glSerit" id="glSerit" aria-label="Geliyor"></div>'   // V54
-      + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div><div id="lsPoz"></div></div>'
+      + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div><div id="lsKasa" class="sayi"></div><div id="lsPoz"></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="atif" id="atif">Grafik: TradingView Lightweight Charts™ · Copyright © TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>';   // V19.1: lisans atfi grafik ekraninda yer kaplamasin diye burada
@@ -1919,23 +1928,32 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }).filter(function (o) { return o.s && o.c && parseFloat(o.m) > 0 && parseFloat(o.q) > 0; }).slice(0, 4);
     PZ.forEach(function (o, i) {
       var el = document.createElement('div'); el.className = 'lsSatir lsPz'; el.setAttribute('data-p', i);
-      el.innerHTML = '<div class="lsSol"><div class="lsAd">📌 <b></b></div><div class="lsAlt sayi"><span class="pzK"></span></div></div>'
+      el.innerHTML = '<div class="lsSol"><div class="lsAd">📌 <b></b><i class="pzTR"></i></div><div class="lsAlt sayi"><span class="pzK"></span></div></div>'
         + '<div class="lsFk"><div class="lsFiyat sayi">–</div><div class="ls5 sayi"></div></div><button type="button" class="lsYuzde sayi notr">–</button>';
       el.querySelector('b').textContent = o.c; $('lsPoz').appendChild(el);
       var dd = Math.max(0, Math.min(10, parseInt(o.d, 10) || 0));
       o._ = { d: dd, k: el.querySelector('.pzK'), f: el.querySelector('.lsFiyat'), y: el.querySelector('.lsYuzde') };
-      el.querySelector('.ls5').textContent = 'alış ' + tr(parseFloat(o.m), dd);
+      var tq = +o.tq > 0 && +o.tm > 0 ? +o.tq : 0;   // V67
+      el.querySelector('.pzTR').textContent = o.tr ? 'TR' : tq ? '+TR' : '';
+      el.querySelector('.ls5').textContent = 'alış ' + tr((parseFloat(o.m) * parseFloat(o.q) + tq * (+o.tm || 0)) / (parseFloat(o.q) + tq), dd);
     });
     function pozCiz() {   // satis ekranindaki hesapla ayni: (fiyat - maliyet) x miktar - satis komisyonu
       PZ.forEach(function (o) {
         var f = FY[o.s], m = parseFloat(o.m), q = parseFloat(o.q); if (!(f > 0)) return;
-        var k = (f - m) * q - f * q * 0.001, y = k / (m * q) * 100, e = o._;
+        var tq = +o.tq > 0 && +o.tm > 0 ? +o.tq : 0, tm = +o.tm || 0, e = o._;   // V67: TR'deki dahil
+        var k = (f - m) * q + (f - tm) * tq - f * (q + tq) * 0.001, y = k / (m * q + tm * tq) * 100;
+        if (e.kNot > Date.now()) return;
         e.f.textContent = tr(f, e.d); e.y.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%'; e.y.className = 'lsYuzde sayi' + (k < 0 ? ' eksi' : '');
         e.k.textContent = (k >= 0 ? '+' : '−') + tr(k, Math.abs(k) >= 1000 ? 0 : 2) + ' ' + PB; e.k.className = 'pzK ' + (k >= 0 ? 'art' : 'eks');
       });
     }
+    if (!TRM && +P.gk > 0 && +P.trk > 0) {   // V67
+      var ks = new Date(+P.kt * 1000), ks2 = function (x) { return (x < 10 ? '0' : '') + x; };
+      $('lsKasa').textContent = '🏦 Kasa ' + tr(+P.gk + +P.trk, 0) + ' $ · global ' + tr(+P.gk, 0) + ' · TR ' + tr(+P.trk, 0) + ' (' + ks2(ks.getHours()) + ':' + ks2(ks.getMinutes()) + ')';
+    }
     $('lsPoz').addEventListener('click', function (ev) {
       var el = ev.target.closest ? ev.target.closest('.lsPz') : null, o = el && PZ[+el.getAttribute('data-p')]; if (!o || gidiyor) return;
+      if (o.tr) { o._.kNot = Date.now() + 4000; o._.k.className = 'pzK'; o._.k.textContent = 'Satışı şimdilik Yâ Fettâh\'tan'; titret(); return; }   // V67: 2. adimda buradan
       gidiyor = true; titret();
       var Q = {}, dg = null; Object.keys(o).forEach(function (k) { if (k !== '_') Q[k] = o[k]; });
       dg = pzdOku()[o.s];
