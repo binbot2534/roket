@@ -78,6 +78,7 @@ body.bayat #cv,body.bayat #gSag{opacity:.45}
 .evet.al{background:var(--yesil)}
 .hata{display:none;padding:10px 12px;border-radius:12px;background:#2a1517;border:1px solid #5a2328;color:#ffd7d9;font-size:13px;line-height:18px;flex:none}
 .hata.bilgi{background:#11261d;border-color:#1f5a40;color:#c9f5df}
+body.tr1 #karSatir{display:none!important}
 .karSatir{display:flex;align-items:center;gap:5px;flex:none}
 .karSatir button{flex:1;min-width:0;height:36px;padding:0;border:1px solid #243042;border-radius:10px;background:#0f151c;color:var(--yazi);font-size:14px;font-weight:700;font-family:inherit}
 .karSatir button.ke{flex:none;height:36px;padding:0 3px 0 0;border:0;background:transparent;color:var(--soluk);font-size:12px;font-weight:600;white-space:nowrap;text-align:left;line-height:1.15}
@@ -316,6 +317,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V68 (bot V17.03): yalniz TR'deki 📌 satiri da satis ekranini acar (tr=1; kar / 🎯 dugmeleri yok, Hepsini sat -> bot TR'de satar); Hizli Al yazisi: bos parasi olan kasa alir.
   // V67 (kullanici 24.12 18:09, bot V17.02): iki kasa tek ekranda: 📌 satirinda TR'deki miktar da toplama girer (tq, tm: $ maliyet), yalniz TR'deki
   //   pozisyon kendi satirinda (tr=1); ustte toplam kasa (gk, trk, kt); satis ekraninda toplam + global / TR ayri ayri.
   // V65 (kullanici 24.12 14:17-14:20, CRV/CYBER tek vurusluk igne): 🚨 seridi 2 dakika onayli: fark edilince izlenir (GLO), 1. ve 2. dakikada yukselisin
@@ -647,6 +649,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   $('coin').textContent = COIN || '-';
   if (TRM) { try { document.querySelector('.coin span').textContent = '/ TRY'; document.querySelector('.kayUst span').textContent = 'Tutar · boş TL'; document.body.classList.add('trm'); } catch (e) {} }
   var AL_KURAL = TRM ? 'boş TL 100 $ karşılığından' + (UR > 0 ? ' (≈ ' + tr(100 * UR, 0) + ' TL)' : '') + ' fazlaysa onunla' : 'boş USDT 100 $\'dan fazlaysa onunla';
+  var TEK = !TRM && String(P.tb) === '1', TR1 = !AL && String(P.tr) === '1', TEK_KURAL = '';   // V68
+  if (TEK) (function () {
+    var L = null; try { L = JSON.parse(localStorage.getItem('canli_trb') || sessionStorage.getItem('canli_trb') || 'null'); } catch (e) {}
+    TEK_KURAL = L && L.l && L.l.length && L.l.indexOf(COIN) < 0 ? COIN + ' TR\'de yok, yalnız global alır; global doluysa bot önce sorar.'
+      : 'Boş parası olan kasa alır. Global doluysa TR alır; ikisi de doluysa elindeki satılıp alınır, coinler farklıysa bot hangisini satacağını sorar.';
+  })();
   if (AL) {
     if (!SYM) hata('Coin bilgisi eksik. Radar bildirimindeki 📈 Canlı düğmesinden aç.');
     $('kzEt').innerHTML = 'Al\'dan sonra<br>bot hedefi';
@@ -669,6 +677,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   } else {
     if (!SYM || !(M > 0) || !(Q > 0)) { hata('Pozisyon bilgisi eksik. Telegram\'da "canli" yazıp alttaki 📈 düğmesinden aç.'); }
     $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' ' + PB + ' yatırım';
+    if (TR1) { $('kzEt').innerHTML = 'Yalnız TR<br>komisyon dahil'; document.body.classList.add('tr1'); }   // V68
     if (TQ) { var oT = document.createElement('div'); oT.className = 'alt sayi'; oT.id = 'ozetTR'; $('ozet').parentNode.appendChild(oT); $('kzEt').innerHTML = 'Global + TR<br>komisyon dahil'; $('ozet').textContent = 'Global ' + tr(M * Q, 0) + ' $ · TR ' + tr(TM * TQ, 0) + ' $ yatırım · maliyet ' + tr(M, D); }   // V67
     $('emir').textContent = EMIR ? EMIR : 'yok';
     if (BS) { var bkS = document.createElement('div'); bkS.className = 'bekleSat'; bkS.id = 'bekleSat'; $('ozet').parentNode.appendChild(bkS); }
@@ -1492,7 +1501,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       alDurum(); if ($('satDugme').disabled) return;
       var ref = satis > 0 ? satis : alis;
       $('onayBaslik').textContent = COIN + ' alınsın mı?';
-      $('onayYazi').textContent = (EO ? '' : '🎯 Satış emri KAPALI: kâr hedefinde satmaz, zarar stopu çalışır. ') + '🛒 Al ile aynı kural: ' + AL_KURAL + ' alır; değilse açık pozisyonunu satıp tüm parayla alır.'
+      $('onayYazi').textContent = (EO ? '' : '🎯 Satış emri KAPALI: kâr hedefinde satmaz, zarar stopu çalışır. ') + (TEK ? TEK_KURAL : '🛒 Al ile aynı kural: ' + AL_KURAL + ' alır; değilse açık pozisyonunu satıp tüm parayla alır.')
         + (ref > 0 ? ' Şu an en iyi satış fiyatı ' + tr(ref, D) + '; kâr hedefi (' + yz(KAR, KAR % 1 ? 1 : 0) + (KAR !== KAR0 ? ', yalnız bu coin' : '') + ') ≈ ' + tr(hedefF(ref, KAR), D) + '.' : '');
       ev.className = 'evet al'; ev.textContent = 'Evet, al';
     } else if (tur === 'limit') {   // V21: elle fiyat en iyi satisa degiyor -> emir hemen dolar
@@ -1515,7 +1524,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (!(alis > 0)) return;
       $('onayBaslik').textContent = COIN + ' satılsın mı?';
       var pnl = (alis - M) * Q - alis * Q * 0.001;
-      $('onayYazi').textContent = 'Cüzdandaki ' + COIN + "'nin tamamı en iyi alış fiyatından satılır (şu an " + tr(alis, D) + '). '
+      $('onayYazi').textContent = (TR1 ? 'Binance TR\'deki ' : 'Cüzdandaki ') + COIN + "'nin tamamı en iyi alış fiyatından satılır (şu an " + tr(alis, D) + '). '
         + 'Bekleyen satış emirleri önce iptal edilir. Tahmini sonuç: ' + (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' ' + PB;
       if (TQ) { var pT2 = (alis - TM) * TQ - alis * TQ * 0.001; $('onayYazi').textContent += (P.ta ? '. TR\'deki de satılır: ' : '. TR\'deki satılmaz (ayna kapalı): ') + (pT2 >= 0 ? '+' : '−') + tr(pT2, 2) + ' $'; }   // V67
       ev.className = 'evet'; ev.textContent = 'Evet, sat';
@@ -1942,7 +1951,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var f = FY[o.s], m = parseFloat(o.m), q = parseFloat(o.q); if (!(f > 0)) return;
         var tq = +o.tq > 0 && +o.tm > 0 ? +o.tq : 0, tm = +o.tm || 0, e = o._;   // V67: TR'deki dahil
         var k = (f - m) * q + (f - tm) * tq - f * (q + tq) * 0.001, y = k / (m * q + tm * tq) * 100;
-        if (e.kNot > Date.now()) return;
         e.f.textContent = tr(f, e.d); e.y.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%'; e.y.className = 'lsYuzde sayi' + (k < 0 ? ' eksi' : '');
         e.k.textContent = (k >= 0 ? '+' : '−') + tr(k, Math.abs(k) >= 1000 ? 0 : 2) + ' ' + PB; e.k.className = 'pzK ' + (k >= 0 ? 'art' : 'eks');
       });
@@ -1953,7 +1961,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     $('lsPoz').addEventListener('click', function (ev) {
       var el = ev.target.closest ? ev.target.closest('.lsPz') : null, o = el && PZ[+el.getAttribute('data-p')]; if (!o || gidiyor) return;
-      if (o.tr) { o._.kNot = Date.now() + 4000; o._.k.className = 'pzK'; o._.k.textContent = 'Satışı şimdilik Yâ Fettâh\'tan'; titret(); return; }   // V67: 2. adimda buradan
       gidiyor = true; titret();
       var Q = {}, dg = null; Object.keys(o).forEach(function (k) { if (k !== '_') Q[k] = o[k]; });
       dg = pzdOku()[o.s];
@@ -2656,7 +2663,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var Q = [['md', 'al'], ['s', s], ['c', e.c], ['d', e.d], ['n', LK.length === 8 ? 'l' + LK + rastgele(6) : ''], ['b', BOT],
                ['k', P.k || ''], ['z', Date.now()], ['ks', P.ks || '']];
       if (e.tk > 0) Q.push(['tk', String(e.tk)]);
-      if (P.u != null && P.u !== '') Q.push(['u', P.u], ['ut', P.ut || '']);
+      if (P.u != null && P.u !== '') Q.push(['u', P.u], ['ut', P.ut || ''], ['tb', P.tb || '']);
       if (P.nk) Q.push(['nk', P.nk]);   // V28: net kar   // V21: botun okudugu bos USDT (Limit Al tahmini)
       if (TRM) { Q.push(['x', 'tr']); if (P.ur) Q.push(['ur', P.ur]); }   // V35
       if (P.abt) {   // V36: botun okudugu acik limit alis emirleri (listede yoksa o coinde emir yok -> eski cizgiler duser)
