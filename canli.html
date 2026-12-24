@@ -314,6 +314,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V64 (kullanici 24.12 11:07 'hala gercegi yansitmiyor'): al ve satis ekranindaki hacim satiri tek tek ISLEMLERDEN, saniyelik: '1 dk hacim 10B ↑ · alıcı %37
+  //   · yükseliyor'. Ok = son 60 sn'nin hacmi onceki 3 dk ortalamasina gore (>=1,4 ↑, <=0,6 ↓, arasi →). Kelime YALNIZ fiyatin yonu: son 30 sn'nin agirlikli
+  //   ortalamasi + son fiyat, onceki 60 sn'nin ortalamasina gore (%0,2 giris, %0,05 cikis). Olcum (9 coin, 100 dk): cikisi kacirma %91 -> %10, dusus %75 -> %14.
   // V63 (kullanici 24.12 09:51, bot V16.98): tek canli sayfa: acik pozisyonlar listenin en ustunde sabit (suzme/siralama oynatmaz, kayarken de durur),
   //   canli kar/zararla; dokununca ayni pencerede satis ekrani, ← listeye doner. Bilgi liste adresindeki 'pz' ile gelir (anahtar~deger~..., pozisyonlar
   //   arasi ~~): sayfa bota soramaz, yeni alim/satis 🚀 yeniden acilinca gorunur. Satis ekraninda degistirilen kar/emir donuste kaybolmaz (canli_pzd).
@@ -557,6 +560,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var u = (/^\/api\/v3\/([a-zA-Z0-9\/]+)/.exec(yol) || [])[1], m = /[?&]symbols=([^&]*)/.exec(yol), n = m ? decodeURIComponent(m[1]).split(',').length : /[?&]symbol=/.test(yol) ? 1 : 0;
       if (u === 'ticker' || u === 'ticker/tradingDay') return Math.min(200, 4 * n);
       if (u === 'ticker/24hr') return !n ? 80 : n <= 20 ? 2 : n <= 100 ? 40 : 80;
+      if (u === 'aggTrades') return 4;
       return u === 'exchangeInfo' ? 20 : u === 'time' ? 1 : u === 'klines' || n === 1 ? 2 : 4;
     }
     function kota() {   // [saniye, agirlik]; uc kaynaktan saniye saniye buyugu
@@ -879,14 +883,57 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     return { yon: yon, v5: v5, son1: son1, alici: alici1, cok: cok, hal: hal };
   }
   function hacBirim(x) { return x >= 1e6 ? tr(x / 1e6, 2) + 'M' : x >= 1e3 ? tr(x / 1e3, 0) + 'B' : tr(x, 0); }
+  // ---- V64: son islemler (aggTrade) ----
+  var IS = [], isFark = 0, isDolu = false, isSuruyor = false, isSon = 0, isYon = 0, IS_SN = 245;   // IS: [{a: sira no, t, p, v: tutar, b: alici mi}], araliksiz
+  function isEkle(a, t, p, q, m) {
+    var x = IS[IS.length - 1]; if (!(p > 0) || !(q > 0) || (x && a <= x.a)) return;
+    if (x && a !== x.a + 1) { IS = []; isDolu = false; }   // arada islem kacmis (kopma): bastan
+    IS.push({ a: a, t: t, p: p, v: p * q, b: !m });
+    var e = t - IS_SN * 1000, n = 0; while (n + 1 < IS.length && IS[n + 1].t < e) n++;   // pencereden once bir islem kalir (son fiyat)
+    if (n > 200 || (n && IS.length > 5000)) IS.splice(0, n);
+  }
+  function isDoldur() {   // acilista ve kopmadan sonra: Binance'ten geriye dogru, 4 dakika tamamlanana kadar (en cok 5 sayfa)
+    if (isDolu && Date.now() - sonVeri > 5000) isDolu = false;   // akis sustu: islem yokmus gibi eksilmesin, REST'ten tazelenir
+    if (!SYM || isDolu || isSuruyor || Date.now() - isSon < 5000) return; isSuruyor = true; isSon = Date.now();
+    var L = [], sayfa = 0, bit = function () { isSuruyor = false; };
+    (function al(ek) {
+      KAPI.al('/api/v3/aggTrades?symbol=' + SYM + ek + '&limit=1000', 8000, 1).then(function (j) {
+        if (!Array.isArray(j) || !j.length) { isDolu = true; bit(); return; }
+        L = j.concat(L); sayfa++;
+        if (j.length >= 1000 && sayfa < 5 && L[0].T > L[L.length - 1].T - IS_SN * 1000 && L[0].a > 1000) { al('&fromId=' + (L[0].a - 1000)); return; }
+        var c = IS; IS = []; L.forEach(function (x) { isEkle(x.a, +x.T, +x.p, +x.q, x.m); });
+        var sn = IS.length ? IS[IS.length - 1].a : 0; if (c.length && c[0].a > sn + 1) { IS = c; bit(); return; }   // araya bosluk girdi: birazdan yeniden
+        c.forEach(function (x) { if (!IS.length || x.a === IS[IS.length - 1].a + 1) IS.push(x); }); isDolu = true; bit();
+      }).catch(bit);
+    })('');
+  }
+  function isPen(n, a, b) {   // n'den a..b sn once arasi: {v: hacim, b: alici hacmi, o: agirlikli ortalama fiyat | null, s: penceredeki ya da oncesindeki son fiyat}
+    var r = { v: 0, b: 0, q: 0, o: null, s: 0 }, x0 = n - a * 1000, x1 = n - b * 1000;
+    for (var i = IS.length - 1; i >= 0; i--) {
+      var x = IS[i]; if (x.t > x1) continue; if (!r.s) r.s = x.p; if (x.t <= x0) break;
+      r.v += x.v; r.q += x.v / x.p; if (x.b) r.b += x.v;
+    }
+    if (r.q > 0) r.o = r.v / r.q; else r.o = r.s || null; return r;
+  }
+  function isOlc() {   // null: henuz 90 sn'lik islem yok
+    if (!IS.length) return null;
+    var n = Math.max(Date.now() + isFark, IS[IS.length - 1].t), kap = (n - IS[0].t) / 1000; if (kap < 90) return null;
+    var a = isPen(n, 60, 0), k = Math.min(240, kap), e = k >= 120 ? isPen(n, k, 60) : null, ort = e ? e.v / (k - 60) * 60 : 0;
+    var y = isPen(n, 30, 0), o = isPen(n, 90, 30), f = IS[IS.length - 1].p, m = y.o > 0 && o.o > 0 ? ((y.o + f) / 2 / o.o - 1) * 100 : 0;
+    var G = Math.max(0.2, 70 * TK / f), C = G / 4;
+    isYon = m >= G ? 1 : m <= -G ? -1 : isYon > 0 && m >= C ? 1 : isYon < 0 && m <= -C ? -1 : 0;
+    return { v: a.v, alici: a.v > 0 ? a.b / a.v : null, once: ort, ok: !e || !(a.v + ort > 0) ? '' : a.v >= 1.4 * ort ? '↑' : a.v <= 0.6 * ort ? '↓' : '→', yon: isYon, m: m };
+  }
   function hacCanliYaz() {
-    var el = $('hacCanli'), h = $('hac24'), n = m1.length, t = 0, k = 0;
+    var el = $('hacCanli'), h = $('hac24'), n = m1.length, t = 0, k = 0; isDoldur();
     for (var i = Math.max(0, n - 1440); i < n - 6; i++) { t += m1[i].v; k++; }
-    var o = k >= 30 ? hacimOlc(m1.slice(-20), t / k, Date.now()) : null;
+    var o = k >= 30 ? hacimOlc(m1.slice(-20), t / k, Date.now()) : null, z = isOlc();
     var c = 'hac24 sayi ' + (!o || !o.yon ? 'not' : o.yon > 0 ? 'art' : 'eks'); if (h.className !== c) h.className = c;
-    var y = !o ? '' : '1 dk hacim <b>' + hacBirim(o.son1) + '</b> · alıcı <b>%' + tr(o.alici * 100, 0) + '</b> · <b' + ({ 'alım sürüyor': ' class="hAl"', 'satış ağır': ' class="hSat"' }[o.hal] || '') + '>' + o.hal + '</b>';
+    var al = z ? z.alici : o ? o.alici : null;
+    var y = !z && !o ? '' : '1 dk hacim <b>' + hacBirim(z ? z.v : o.son1) + (z && z.ok ? ' ' + z.ok : '') + '</b>' + (al === null ? '' : ' · alıcı <b>%' + tr(al * 100, 0) + '</b>')
+      + (z ? ' · <b' + (z.yon > 0 ? ' class="hAl">yükseliyor' : z.yon < 0 ? ' class="hSat">düşüyor' : '>yatay') + '</b>' : '');
     if (el.yz !== y) { var bos = !el.yz; el.innerHTML = y; el.yz = y; if (bos !== !y) boyut(); }
-    window.__hacim = o;
+    window.__hacim = o; window.__islem = z;
   }
   if (SYM && String(P.md || '') !== 'ls') setInterval(function () { try { hacCanliYaz(); } catch (e) { window.__hacHata = String(e); } }, 1000);
   function mumYaz(t, o, h, l, c, v, b) {
@@ -966,7 +1013,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (EP_T0 > T0 && Date.now() >= EP_T0 && +k.c > sonrakiTepe) sonrakiTepe = +k.c;   // V12: kar degisikliginden sonraki islemler
       }
       else if (d.e === '24hrMiniTicker') { var q24 = parseFloat(d.q); if (q24 >= 0) hac24Deger = q24; }   // V26: 24 sa hacim alttaki kutuda (al ekrani)
-      else if (d.e === 'aggTrade') { var tp = parseFloat(d.p); if (tp > 0) { sonIslem = tp; sonIslemYon = d.m ? -1 : 1; } }   // V21: son islem (defter ortasi)
+      else if (d.e === 'aggTrade') { var tp = parseFloat(d.p); if (tp > 0) { sonIslem = tp; sonIslemYon = d.m ? -1 : 1; if (d.E > 0) isFark = +d.E - Date.now(); isEkle(+d.a, +d.T, tp, +d.q, d.m); } }   // V21: son islem (defter ortasi)
       else if (d.b !== undefined) { var b = parseFloat(d.b), a = parseFloat(d.a); if (b > 0) alis = b; if (a > 0) satis = a; }
       if (ALISLAR.length) alisFiyatGor(d.e === 'aggTrade' ? parseFloat(d.p) : d.b !== undefined && d.e === undefined ? parseFloat(d.b) : 0);   // V29
       if (AL) defterIstek();
@@ -975,7 +1022,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function baglan() {
     if (!SYM) return;
     var s = SYM.toLowerCase();
-    var yol = s + '@kline_1m/' + s + '@kline_3m/' + s + '@kline_15m/' + s + '@kline_1h/' + s + '@kline_1d/' + s + '@bookTicker/' + s + '@miniTicker/' + s + (AL ? '@depth10@100ms/' + s + '@aggTrade' : '@depth20@1000ms');   // V25: miniTicker = 24 sa hacim   // V21: al ekraninda defter 0,1 sn
+    var yol = s + '@kline_1m/' + s + '@kline_3m/' + s + '@kline_15m/' + s + '@kline_1h/' + s + '@kline_1d/' + s + '@bookTicker/' + s + '@miniTicker/' + s + (AL ? '@depth10@100ms/' + s + '@aggTrade' : '@depth20@1000ms/' + s + '@aggTrade');   // V25: miniTicker = 24 sa hacim   // V21: al ekraninda defter 0,1 sn
     wsAday.forEach(wsKapat); wsAday = [];
     var bunlar = [], kazanan = null;
     WS_ADR.forEach(function (adr) {   // V14: iki adres birden; ilk veri getiren kalir, oteki kapanir
