@@ -235,6 +235,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
 .lsYuzde.eksi{background:var(--kirmizi)}
 .lsYuzde.notr{background:#4a5361}
+.lsPz{background:#141d2b;border-left:3px solid var(--turuncu);padding-left:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lsPz:active{background:#1b2738}
+.lsPz .lsAlt .art{color:var(--yesil)} .lsPz .lsAlt .eks{color:var(--kirmizi)}
 .lsYuzde:active{opacity:.8}
 .lsNot{padding:12px 16px 0;font-size:12px;color:var(--soluk);line-height:1.45}
 .lsNot.uyari{color:#ffd7d9}
@@ -311,6 +314,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V63 (kullanici 24.12 09:51, bot V16.98): tek canli sayfa: acik pozisyonlar listenin en ustunde sabit (suzme/siralama oynatmaz, kayarken de durur),
+  //   canli kar/zararla; dokununca ayni pencerede satis ekrani, ← listeye doner. Bilgi liste adresindeki 'pz' ile gelir (anahtar~deger~..., pozisyonlar
+  //   arasi ~~): sayfa bota soramaz, yeni alim/satis 🚀 yeniden acilinca gorunur. Satis ekraninda degistirilen kar/emir donuste kaybolmaz (canli_pzd).
   // V62 (kullanici 24.12 08:50): listede sagdaki yuzde dugmesinin RENGI son 5 dakikanin yonu (su an ile tam 5 dk onceki fiyat; esitse gri), sayi gunluk kalir.
   //   Kaynak: her saniye gelen fiyatin 10 sn'lik kaydi; kayit yokken (yeni acilis, uzun ara) ekrandaki coinler icin 5 dk penceresi.
   // V61 (kullanici 23.12 23:45): '1 dk' dugmesi: BUTUN coinlerde son 1 dakikanin hacmi, coinin kendi ortalama dakikasinin (24 sa / 1440) en az 10 kati
@@ -501,7 +507,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var TK = sayiAl('tk') > 0 ? sayiAl('tk') : Math.pow(10, -D);
   var POZK = sayiAl('k');                             // pozisyonun su anki kari
   if (!AL && !(POZK > 0) && M > 0 && H > 0) POZK = Math.round((H / M - 1) * 1000) / 10;
-  var SECK = AL ? KAR : POZK, karSon = 0, EP_T0 = T0, sonrakiTepe = 0;
+  var SECK = AL ? KAR : POZK, karSon = 0, EP_T0 = sayiAl('et') || T0, sonrakiTepe = 0;
   var $ = function (id) { return document.getElementById(id); };
   var YESIL = '#2ebd85', KIRMIZI = '#f6465d';
 
@@ -521,8 +527,19 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function hata(m, bilgi) { var h = $('hata'); h.textContent = m; h.className = 'hata' + (bilgi ? ' bilgi' : ''); h.style.display = 'block'; }
   // V17: liste modu ayri calisir; al/pozisyon kodunun hicbir satiri liste modunda calismaz (asagidaki 'return').
   var LISTE = String(P.md || '') === 'ls', LISTE_HASH = LISTE ? (location.hash || '') : '', listeTazele = null, listeDurdur = null;
+  // V63: liste adresi history.state'te de tasinir: sayfa yenilenince sessionStorage ara sira bos okunuyor (olculdu), ← dugmesi kayboluyordu
+  function listeAdresi() {
+    try { if (history.state && history.state.liste) return String(history.state.liste); } catch (e) {}
+    try { return sessionStorage.getItem('canli_liste' + LSK) || ''; } catch (e) { return ''; }
+  }
+  function pzdOku() {   // satis ekraninda degistirilen kar/emir: iki kayittan yenisi
+    var g = {}; ['localStorage', 'sessionStorage'].forEach(function (D) {
+      try { var a = JSON.parse(window[D].getItem('canli_pzd' + LSK) || '{}'); Object.keys(a).forEach(function (k) { if (!g[k] || a[k].z > g[k].z) g[k] = a[k]; }); } catch (e) {}
+    }); return g;
+  }
   var LISTE_DONUS = '';   // listeden acilan al ekrani: kod 'l' + 14 hane ve ayni pencerede liste adresi saklı
-  if (AL && /^l[0-9a-f]{14}$/.test(NONCE)) { try { LISTE_DONUS = sessionStorage.getItem('canli_liste' + LSK) || ''; } catch (e) {} }
+  if (AL && /^l[0-9a-f]{14}$/.test(NONCE)) LISTE_DONUS = listeAdresi();
+  if (!AL && !LISTE && String(P.ls || '') === '1') LISTE_DONUS = listeAdresi();   // V63: listeden acilan satis ekrani
   if (LISTE_DONUS && LISTE_DONUS.charAt(0) !== '#') LISTE_DONUS = '';
   // ================= V59 ISTEK KAPISI =================
   var REST_ADR = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -678,6 +695,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     eDug.className = 'emirD' + (EO ? '' : ' kap'); eDug.setAttribute('aria-pressed', EO ? 'true' : 'false');
   }
   function emirKapaliGoster() { HT = 'hedef'; H = 0; EP = []; EMIR = ''; $('emir').textContent = 'kapalı'; $('emir').style.color = ''; }
+  function pozSakla(o) {   // V63: listeye donup yeniden girince ekran eski kari gostermesin (botun yeni adresi gelene kadar)
+    if (!LISTE_DONUS || AL) return;
+    var a = pzdOku(); o.z = Date.now(); Object.keys(a).forEach(function (k) { if (o.z - a[k].z > 86400000) delete a[k]; }); a[SYM] = o;
+    ['localStorage', 'sessionStorage'].forEach(function (D) { try { window[D].setItem('canli_pzd' + LSK, JSON.stringify(a)); } catch (e) {} });
+  }
   function emirGonder(ac) {   // pozisyon: kar_COIN_e1|e0_kod
     var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + (ac ? 'e1' : 'e0') + '_' + NONCE, gitti = false;
     window.__karLink = link;
@@ -686,6 +708,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (!gitti) { hata('İstek gönderilemedi; satış emri değişmedi.'); boyut(); return; }
     EO = ac; karSon = Date.now();
     if (ac) { H = karHedef(SECK); $('emir').textContent = '…'; } else emirKapaliGoster();
+    pozSakla({ k: SECK, h: ac ? H : '', ep: '', e: '', eo: ac ? 1 : 0 });
     karYaz(); istek();
     hata(ac ? '✅ Satış emri açılıyor: bot normal kâr hedefine göre yeniden kurar. Sonuç sohbette.' : '✅ Satış emri kapatılıyor: kâr hedefinde satmaz' + (BS ? '. Stop da yok, bot satmaz' : ', zarar stopu çalışır') + '. Sonuç sohbette.', true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Satış emri') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
@@ -737,6 +760,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       H = yh;
       if (EP.length) { EP = merdiven(yh, EP.length); EP_T0 = Date.now(); sonrakiTepe = 0; EDOLU = 0; hepsiDoluDendi = false; }
     }
+    pozSakla({ k: k, h: H > 0 ? H : '', ep: EP.join('_'), e: EP.length ? '0/' + EP.length : '', et: EP_T0, eo: EO ? 1 : 0 });
     karYaz();
     hata('✅ Kâr ' + karBicim(k) + ' bota gitti' + (yh > 0 ? ': yeni hedef ' + tr(yh, D) : '') + '. Emirler birkaç saniyede taşınır; sonuç sohbette.', true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Kâr') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
@@ -1486,7 +1510,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (tg && tg.sendData && tg.platform && tg.platform !== 'unknown') {
       try { tg.sendData(veri); return; } catch (e) {}
     }
-    hata('Satış isteği gönderilemedi: bu ekran alttaki "📈 Canlı" klavye düğmesinden açılmalı. Hemen satmak için sohbete "sat ' + COIN.toLowerCase() + '" yaz.');
+    hata('Satış isteği gönderilemedi: bu ekran alttaki "🚀 Canlı" ya da "📈 Canlı" klavye düğmesinden açılmalı. Hemen satmak için sohbete "sat ' + COIN.toLowerCase() + '" yaz.');
   }
 
   // ================= V21 LİMİT AL + EMİR DEFTERİ (kullanici 14.12) =================
@@ -1832,10 +1856,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<button type="button" id="lsSD" aria-pressed="false" aria-label="Son 1 dakikada hacmi patlayanlar">1 dk</button>'   // V61
       + '<span class="say sayi" id="lsSay"></span></div>'
       + '<div class="glSerit" id="glSerit" aria-label="Geliyor"></div>'   // V54
-      + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div></div>'
+      + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div><div id="lsPoz"></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
-      + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
+      + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).'
+      + ' 📌 en üstteki satırlar açık pozisyonların: yüzde kâr/zararın, dokununca satış ekranı. Yeni alım ya da satış, bu sayfayı kapatıp 🚀 Canlı ile yeniden açınca görünür.</div>'
       + '<div class="lsNot">Sağdaki düğme: sayı günün değişimi, rengi son 5 dakika (yeşil çıkıyor, kırmızı düşüyor, gri aynı). Hacmin yanındaki yüzde: fiyatın dünün (UTC) tepesine göre yeri; artı = dünün tepesini geçmiş, %5 ve üstü yeşil. 15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
       + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + 'Bunlar ilk ' + LS_N + ' coinin içinde süzer. ⤴️: BÜTÜN coinler içinde günün tepesini son 5 dakikada yapanlar ('
       + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer). 1 dk: BÜTÜN coinler içinde son 1 dakikanın hacmi kendi ortalama dakikasının (24 saat) en az 10 katı ve en az 2.000 $' + (TRM ? ' karşılığı' : '') + ' olanlar; en yüksek kat üstte. 1 dk 18K 15x = son dakikada 18 bin, olağanın 15 katı; fiyat o dakikada çıkıyorsa yeşil, düşüyorsa kırmızı. Hacmi azalan coin 2 dakika daha altta kalır (40 sn önce 15x). Seçimin hatırlanır.</div>'
@@ -1854,6 +1879,36 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       satirlar.appendChild(d);
       SAT.push({ el: d, ad: d.querySelector('b'), trb: d.querySelector('.trB'), cift: d.querySelector('.lsAd span'), hac: d.querySelector('.lsHac'), alt: d.querySelector('.lsAlt'), dt: d.querySelector('.lsDt'), fiyat: d.querySelector('.lsFiyat'), d5: d.querySelector('.ls5'), yz: d.querySelector('.lsYuzde'), s: '' });
     }
+    // ---- V63: acik pozisyonlar ----
+    var PZ = String(P.pz || '').split('~~').map(function (x) {
+      var o = {}, a = x.split('~'); for (var i = 0; i + 1 < a.length; i += 2) o[a[i]] = a[i + 1]; return o;
+    }).filter(function (o) { return o.s && o.c && parseFloat(o.m) > 0 && parseFloat(o.q) > 0; }).slice(0, 4);
+    PZ.forEach(function (o, i) {
+      var el = document.createElement('div'); el.className = 'lsSatir lsPz'; el.setAttribute('data-p', i);
+      el.innerHTML = '<div class="lsSol"><div class="lsAd">📌 <b></b></div><div class="lsAlt sayi"><span class="pzK"></span></div></div>'
+        + '<div class="lsFk"><div class="lsFiyat sayi">–</div><div class="ls5 sayi"></div></div><button type="button" class="lsYuzde sayi notr">–</button>';
+      el.querySelector('b').textContent = o.c; $('lsPoz').appendChild(el);
+      var dd = Math.max(0, Math.min(10, parseInt(o.d, 10) || 0));
+      o._ = { d: dd, k: el.querySelector('.pzK'), f: el.querySelector('.lsFiyat'), y: el.querySelector('.lsYuzde') };
+      el.querySelector('.ls5').textContent = 'alış ' + tr(parseFloat(o.m), dd);
+    });
+    function pozCiz() {   // satis ekranindaki hesapla ayni: (fiyat - maliyet) x miktar - satis komisyonu
+      PZ.forEach(function (o) {
+        var f = FY[o.s], m = parseFloat(o.m), q = parseFloat(o.q); if (!(f > 0)) return;
+        var k = (f - m) * q - f * q * 0.001, y = k / (m * q) * 100, e = o._;
+        e.f.textContent = tr(f, e.d); e.y.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%'; e.y.className = 'lsYuzde sayi' + (k < 0 ? ' eksi' : '');
+        e.k.textContent = (k >= 0 ? '+' : '−') + tr(k, Math.abs(k) >= 1000 ? 0 : 2) + ' ' + PB; e.k.className = 'pzK ' + (k >= 0 ? 'art' : 'eks');
+      });
+    }
+    $('lsPoz').addEventListener('click', function (ev) {
+      var el = ev.target.closest ? ev.target.closest('.lsPz') : null, o = el && PZ[+el.getAttribute('data-p')]; if (!o || gidiyor) return;
+      gidiyor = true; titret();
+      var Q = {}, dg = null; Object.keys(o).forEach(function (k) { if (k !== '_') Q[k] = o[k]; });
+      dg = pzdOku()[o.s];
+      if (dg && dg.z > (parseFloat(o.z) || 0)) ['k', 'h', 'ep', 'e', 'et', 'eo'].forEach(function (k) { if (dg[k] === undefined || dg[k] === '') delete Q[k]; else Q[k] = String(dg[k]); });
+      if (TRM) Q.x = 'tr'; Q.ls = '1';
+      git('#' + Object.keys(Q).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(Q[k]); }).join('&'));
+    });
     function lnot(m, uyari) { var n = $('lsNot'); n.textContent = m; n.className = 'lsNot' + (uyari ? ' uyari' : ''); n.style.display = m ? '' : 'none'; }
 
     // ---- Binance istekleri ----
@@ -2177,6 +2232,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr'); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
       }
       btcYaz();   // V32
+      pozCiz();   // V63
       if (UST.length && !ilkCizim) { ilkCizim = true; lnot(''); }
       window.__liste = UST.map(function (x) { return [x[0], +x[1].toFixed(4), FY[x[0]], HC[x[0]], !!DOG[x[0]], isaret(x[0]), hizDk(x[0]), hrk(x[0])]; });
       window.__saatFark = SAAT_FARK;
@@ -2526,6 +2582,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       $('lsBagYazi').textContent = acik ? 'CANLI' : 'BAĞLANIYOR';
       if (dokunuyor && Date.now() >= dokunuyor) lciz();
       yedekAkis();
+      pozCiz();
       if (KAPI.kapali()) { kapiNotu = true; lnot(KAPI.yazi() + (UST.length ? ' Fiyatlar canlı akıştan geliyor.' : KAPI.ag() ? ' Beklememek için mobil veri / Wi-Fi değiştirebilirsin.' : ''), true); }
       else if (kapiNotu) { kapiNotu = false; lnot(UST.length ? '' : 'Yükleniyor…'); }
     }, 1000);
@@ -2569,9 +2626,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         Q.push(['ab', abS], ['abt', P.abt]);
       }
       var h = '#' + Q.map(function (q) { return encodeURIComponent(q[0]) + '=' + encodeURIComponent(q[1]); }).join('&');
+      git(h);
+    }
+    function git(h) {
       try { sessionStorage.setItem('canli_liste' + LSK, LISTE_HASH); } catch (x) {}
       durdur(); anlikYaz(); window.__alAdres = h;
-      try { history.replaceState(null, '', location.pathname + location.search + h); } catch (x) { location.hash = h; }
+      try { history.replaceState({ liste: LISTE_HASH }, '', location.pathname + location.search + h); } catch (x) { location.hash = h; }
       location.reload();
     }
 
