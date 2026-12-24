@@ -234,6 +234,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsSuz .say{margin-left:auto;font-size:12px;color:var(--soluk);white-space:nowrap}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
 .lsYuzde.eksi{background:var(--kirmizi)}
+.lsYuzde.notr{background:#4a5361}
 .lsYuzde:active{opacity:.8}
 .lsNot{padding:12px 16px 0;font-size:12px;color:var(--soluk);line-height:1.45}
 .lsNot.uyari{color:#ffd7d9}
@@ -310,6 +311,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V62 (kullanici 24.12 08:50): listede sagdaki yuzde dugmesinin RENGI son 5 dakikanin yonu (su an ile tam 5 dk onceki fiyat; esitse gri), sayi gunluk kalir.
+  //   Kaynak: her saniye gelen fiyatin 10 sn'lik kaydi; kayit yokken (yeni acilis, uzun ara) ekrandaki coinler icin 5 dk penceresi.
   // V61 (kullanici 23.12 23:45): '1 dk' dugmesi: BUTUN coinlerde son 1 dakikanin hacmi, coinin kendi ortalama dakikasinin (24 sa / 1440) en az 10 kati
   //   ve en az 2.000 $; en yuksek kat ustte, satirda '1 dk 18K 15x' (fiyat o dakikada cikiyorsa yesil, dusuyorsa kirmizi); esigin altina inince 2 dk daha kalir.
   //   Kaynak: ticker/24hr hepsi (agirlik 80) 10 sn'de bir, 24 sa hacminin farki; ilk dakikada 1m penceresi (yalniz dugme acikken).
@@ -1833,7 +1836,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
       + '<div class="lsNot" id="lsNot">Yükleniyor…</div>'
       + '<div class="lsNot">Yüzdeye dokun → o coinin al ekranı (listeye dönmek için orada üstteki ←).</div>'
-      + '<div class="lsNot">Hacmin yanındaki yüzde: fiyatın dünün (UTC) tepesine göre yeri; artı = dünün tepesini geçmiş, %5 ve üstü yeşil. 15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
+      + '<div class="lsNot">Sağdaki düğme: sayı günün değişimi, rengi son 5 dakika (yeşil çıkıyor, kırmızı düşüyor, gri aynı). Hacmin yanındaki yüzde: fiyatın dünün (UTC) tepesine göre yeri; artı = dünün tepesini geçmiş, %5 ve üstü yeşil. 15 dk: fiyatın son 15 dakikadaki değişimi. 500K+: bugünkü (UTC 00) hacmi 500 bin $' + (TRM ? ' karşılığı' : '') + ' ve üstü olanlar. '
       + (TRM ? '' : 'B: Binance TR\'de de olanlar. ') + 'Bunlar ilk ' + LS_N + ' coinin içinde süzer. ⤴️: BÜTÜN coinler içinde günün tepesini son 5 dakikada yapanlar ('
       + 'S70 = yükselenlerde 70. sırada; öteki düğmeler açıksa onlar da bu geniş listede süzer). 1 dk: BÜTÜN coinler içinde son 1 dakikanın hacmi kendi ortalama dakikasının (24 saat) en az 10 katı ve en az 2.000 $' + (TRM ? ' karşılığı' : '') + ' olanlar; en yüksek kat üstte. 1 dk 18K 15x = son dakikada 18 bin, olağanın 15 katı; fiyat o dakikada çıkıyorsa yeşil, düşüyorsa kırmızı. Hacmi azalan coin 2 dakika daha altta kalır (40 sn önce 15x). Seçimin hatırlanır.</div>'
       + (TRM ? '' : '<div class="lsNot">🚨 üstteki şerit: bütün coinler içinde aniden hızlanan. Son 10 dakikada en az %2 ve kendi olağan hareketinin en az 4 katı artmış, 5 dakikalık hacmi 24 saat ortalamasının en az 25 katı, günün tepesinde, son 1 saatte henüz %5\'ten az gitmiş, 24 saat hacmi 500 bin $ üstü. Yüzde: hareketin başından beri. Tepeden %2 dönünce ya da 10 dakika yeni tepe yapmayınca kalkar. 💥: 1 dakikada en az %10 ve en az 50 bin $ hacimle fırlayan; yanında son 1 dakikanın hacmi (↑ alım sürüyor, ↓ satış ağır, → ikisi de değil); yükselişin yarısını geri verince kalkar. İkisi de al sinyali değil.</div>')
@@ -2125,7 +2128,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function lciz() {
       if (dokunuyor && Date.now() < dokunuyor) return;   // parmak ekrandayken satirlar yer degistirmez
       dokunuyor = 0;
-      var suz = SUZ.h || SUZ.t || SUZ.b || SUZ.v || SUZ.z || SUZ.d, nz = Date.now(), gnl = SUZ.v || SUZ.z || SUZ.d, aday = [];   // V48 (hacmi henuz gelmeyen coin gizlenmez)
+      var suz = SUZ.h || SUZ.t || SUZ.b || SUZ.v || SUZ.z || SUZ.d, nz = Date.now(), gnl = SUZ.v || SUZ.z || SUZ.d, aday = [], an5 = p5An(nz);   // V48 (hacmi henuz gelmeyen coin gizlenmez)
       if (suz) UST.forEach(function (x) { hizIste(x[0]); });   // V49: gizli satirlarin 5 dk mumlari da gelsin (⤴️ onlardan da bakar)
       var genis = gnl && (!SUZ.v || nz - GENT < 150000) && (!SUZ.z || nz - ZMT < 150000) && (!SUZ.d || nz - DK1T < 150000), HAVUZ = genis ? TUM : UST;   // V50: ⤴️ butun coinlerde (ilk tarama bitene kadar ilk 50)
       var GOR = suz ? HAVUZ.filter(function (x, i) {   // B bilgisi henuz gelmediyse B suzmesi beklenir (liste bos kalmasin)
@@ -2171,7 +2174,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (r.dt.textContent !== td) r.dt.textContent = td;
         if (r.dt.className !== kd) r.dt.className = kd;
         r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
-        r.yz.className = 'lsYuzde sayi' + (y < 0 ? ' eksi' : '');
+        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr'); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
       }
       btcYaz();   // V32
       if (UST.length && !ilkCizim) { ilkCizim = true; lnot(''); }
@@ -2183,6 +2186,32 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 
     // ---- canli dongu: fiyat ~1 sn, hacim (UTC 00) 15 sn (liste kucultulunce / ekran kapaninca durur) ----
     var dongu = 0, duraklat = false;
+    // ---- V62: 5 dk onceki fiyat ----
+    var P5 = [], S5 = {};   // P5: [{t, m: {SYM: fiyat}}] 10 sn'de bir; S5[s] = {o: 5 dk penceresinin acilisi, t}
+    function p5Kaydet(n) {
+      var b = P5[P5.length - 1]; if (b && n - b.t < 10000 && n >= b.t) return;
+      var m = {}; for (var s in EV) if (FY[s] > 0) m[s] = FY[s];
+      P5 = P5.filter(function (x) { return x.t < n && n - x.t < 330000; }); P5.push({ t: n, m: m });
+    }
+    function p5An(n) {   // 5 dk onceye en yakin kayit (en cok 20 sn sapma)
+      var e = null, h = n - 300000; P5.forEach(function (x) { var f = Math.abs(x.t - h); if (f <= 20000 && (!e || f < Math.abs(e.t - h))) e = x; }); return e;
+    }
+    function yon5(s, n, an) {   // 1 / -1 / 0
+      var o = an && an.m[s] ? an.m[s] : S5[s] && n - S5[s].t < 90000 ? S5[s].o : 0; return !(o > 0 && FY[s] > 0) || FY[s] === o ? 0 : FY[s] > o ? 1 : -1;
+    }
+    var p5No = 0;
+    function p5Cek(id) {   // kaydi olmayanlar icin Binance 5 dk penceresi, coin basina dakikada en cok bir
+      if (id !== dongu || duraklat) return;
+      var no = ++p5No, n = Date.now(), an = p5An(n), tekrar = function (ms) { setTimeout(function () { if (no === p5No) p5Cek(id); }, ms); };
+      if (!UST.length) { tekrar(300); return; }
+      var L = izlenen().filter(function (s) { return !(an && an.m[s]) && !(S5[s] && n - S5[s].t < 60000); });
+      if (!L.length) { tekrar(3000); return; }
+      sirayla('/api/v3/ticker?windowSize=5m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(L)), 8000).then(function (j) {
+        var z = Date.now(); L.forEach(function (s) { S5[s] = { o: 0, t: z }; });
+        (Array.isArray(j) ? j : [j]).forEach(function (r) { if (r && +r.openPrice > 0) S5[r.symbol] = { o: +r.openPrice, t: z }; });
+        lciz(); tekrar(3000);
+      }, function () { tekrar(hataSn()); });
+    }
     function fiyatCek(id) {
       if (id !== dongu || duraklat) return;
       sirayla('/api/v3/ticker/price', 5000, 0).then(function (j) {
@@ -2192,7 +2221,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
             var p = +j[i].price, sy = j[i].symbol;
             if (p > 0) { FY[sy] = p; if (p >= (GM[sy] || 0)) { GM[sy] = p; GT[sy] = nb; } }   // V42 ⤴️: esit dokunus da an gunceller
           }
-          sonFiyat = nz;
+          sonFiyat = nz; p5Kaydet(nz);
         }
       }, function () {}).then(function () {
         if (id !== dongu) return;
@@ -2455,7 +2484,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         return sirayla('/api/v3/ticker?windowSize=10m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(g)), 8000, 2).then(function (j) { j.forEach(function (r) { if (+r.openPrice > 0) f[r.symbol] = +r.openPrice; }); });
       })).then(function () { GLA = [{ t: t, f: f }].concat(GLA.filter(function (x) { return x.t > t; })); }, function () {});
     }
-    function basla() { dongu++; duraklat = false; var id = dongu; setTimeout(function () { glIsin(id); }, 2500); saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); dk1Cek(id); setTimeout(function () { renkCek(id); glHacim(id); }, 3000); }
+    function basla() { dongu++; duraklat = false; var id = dongu; setTimeout(function () { glIsin(id); }, 2500); saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); dk1Cek(id); p5Cek(id); setTimeout(function () { renkCek(id); glHacim(id); }, 3000); }
     setInterval(saatAl, 1800000);   // V42: Binance saati 30 dk'da bir
     function durdur() { if (!duraklat) durT = Date.now(); duraklat = true; dongu++; }
     // V59: Binance istekleri durdurmusken fiyatlar canli akistan (ayri yol, istek sinirina girmez): liste ve yuzdeler yurumeye devam eder
@@ -2473,18 +2502,20 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var L = m && m.data; if (!Array.isArray(L)) return;
         var nb = simdiB(); yAkisSon = sonFiyat = Date.now();
         L.forEach(function (r) { var p = +r.c; if (p > 0) { FY[r.s] = p; if (p >= (GM[r.s] || 0)) { GM[r.s] = p; GT[r.s] = nb; } } });
-        gunKontrol(); sirala();
+        p5Kaydet(sonFiyat); gunKontrol(); sirala();
       };
     }
     // V59: coin ekranina gidip donunce taramalar bastan yapilmasin (her degerin kendi zamani var; eskiyen yine yenilenir)
     var ANLIK = 'canli_anlik' + LSK;
-    function anlikYaz() { try { sessionStorage.setItem(ANLIK, JSON.stringify({ g: GUN, t: Date.now(), d: [TH, HC, THT, THZ, BH, W15, V15, H24, H24T, HYN, GM, GT], z: [GENT, GENTD, GENB, durT], q: SUZ.d ? [DS, DK1, DK1T, DK1R] : null })); } catch (e) {} }
+    function p5Kucult() { var L = izlenen(); return P5.map(function (x) { var m = {}; L.forEach(function (s) { if (x.m[s]) m[s] = x.m[s]; }); return { t: x.t, m: m }; }); }   // yalniz ekrandakiler
+    function anlikYaz() { try { sessionStorage.setItem(ANLIK, JSON.stringify({ g: GUN, t: Date.now(), d: [TH, HC, THT, THZ, BH, W15, V15, H24, H24T, HYN, GM, GT], z: [GENT, GENTD, GENB, durT], q: SUZ.d ? [DS, DK1, DK1T, DK1R] : null, p: [p5Kucult(), S5] })); } catch (e) {} }
     (function () {
       var a = null; try { a = JSON.parse(sessionStorage.getItem(ANLIK) || 'null'); } catch (e) {}
       if (!a || a.g !== GUN || !(Date.now() - a.t < 600000) || !a.d || a.d.length !== 12) return;
       TH = a.d[0]; HC = a.d[1]; THT = a.d[2]; THZ = a.d[3]; BH = a.d[4]; W15 = a.d[5]; V15 = a.d[6]; H24 = a.d[7]; H24T = a.d[8]; HYN = a.d[9]; GM = a.d[10]; GT = a.d[11];
       GENT = a.z[0]; GENTD = a.z[1]; GENB = a.z[2]; durT = a.z[3];
       if (a.q) { DS = a.q[0]; DK1 = a.q[1]; DK1T = a.q[2]; DK1R = a.q[3]; }
+      if (a.p) { P5 = a.p[0]; S5 = a.p[1]; }
     })();
     listeTazele = function () { if (duraklat || Date.now() - sonFiyat > 2500) basla(); };
     listeDurdur = durdur;
