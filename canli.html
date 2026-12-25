@@ -237,6 +237,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 @media (max-width:400px){.lsSuz{gap:5px} .lsSuz button{padding:0 9px}}
 .lsSuz .say{margin-left:auto;font-size:12px;color:var(--soluk);white-space:nowrap}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
+.lsYuzde[data-t]{line-height:1.12}.lsYuzde[data-t]::after{content:attr(data-t);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V71: gun tepesi */
 .lsYuzde.eksi{background:var(--kirmizi)}
 .lsYuzde.notr{background:#4a5361}
 .lsPz{background:#141d2b;border-left:3px solid var(--turuncu);padding-left:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -320,6 +321,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V71: listede yuzde dugmesinin altinda gun tepesi.
   // V70 (bot V17.05): yalniz TR'deki pozisyonda da kar / Maliyete / 🎯; globalde bos para yokken limit formu TR'nin bos parasini gosterir (tu).
   // V69 (kullanici 24.12 18:58, bot V17.04): satis ekraninda ⏸️ Bekle / ↩️ Normale dön (Hepsini sat'in solunda; bk=0/1 yoksa dugme yok) -> kar_COIN_b1|b0_kod.
   // V68 (bot V17.03): yalniz TR'deki 📌 satiri da satis ekranini acar (tr=1; kar / 🎯 dugmeleri yok, Hepsini sat -> bot TR'de satar); Hizli Al yazisi: bos parasi olan kasa alir.
@@ -2324,6 +2326,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (r.dt.textContent !== td) r.dt.textContent = td;
         if (r.dt.className !== kd) r.dt.className = kd;
         r.yz.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%';
+        // V71 (kullanici 25.12): dugmenin altinda gunun (UTC 00) en yuksek yuzdesi; gun tepesi Binance'ten gelmeden yazilmaz
+        var tp = TH[s] > 0 && AC[s] > 0 ? (Math.max(TH[s], GM[s] || 0, FY[s]) / AC[s] - 1) * 100 : null, tpY = tp === null ? '' : 'tepe ' + (tp >= 0 ? '+' : '-') + tr(Math.abs(tp), 1) + '%';
+        if (r.tpY !== tpY) { if (tpY) r.yz.setAttribute('data-t', tpY); else r.yz.removeAttribute('data-t'); r.tpY = tpY; }
         var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr'); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
       }
       btcYaz();   // V32
