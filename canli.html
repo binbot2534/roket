@@ -240,6 +240,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsYuzde[data-t]{line-height:1.12}.lsYuzde[data-t]::after{content:attr(data-t);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V71: gun tepesi */
 .lsYuzde[data-g]{line-height:1.12}.lsYuzde[data-g]::before{content:attr(data-g);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V72 */
 .lsYuzde.eksi{background:var(--kirmizi)}
+.lsYuzde.yan{animation:lsYan .9s ease-in-out infinite} @keyframes lsYan{0%,35%{background:#8b3dff}60%,85%{background:#1f8a5f}100%{background:#8b3dff}}   /* V73 */
 .lsYuzde.notr{background:#4a5361}
 .lsPz{background:#141d2b;border-left:3px solid var(--turuncu);padding-left:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lsPz:active{background:#1b2738}
@@ -322,6 +323,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V73: ilk 10'daki coin son 5 dk'da >= %5 arttiysa yuzde dugmesi mor yanip soner.
   // V72: sabit pozisyonda kar yuzdesinin ustunde gunluk yuzde.
   // V71: listede yuzde dugmesinin altinda gun tepesi.
   // V70 (bot V17.05): yalniz TR'deki pozisyonda da kar / Maliyete / 🎯; globalde bos para yokken limit formu TR'nin bos parasini gosterir (tu).
@@ -2335,7 +2337,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         // V71 (kullanici 25.12): dugmenin altinda gunun (UTC 00) en yuksek yuzdesi; gun tepesi Binance'ten gelmeden yazilmaz
         var tp = TH[s] > 0 && AC[s] > 0 ? (Math.max(TH[s], GM[s] || 0, FY[s]) / AC[s] - 1) * 100 : null, tpY = tp === null ? '' : 'tepe ' + (tp >= 0 ? '+' : '-') + tr(Math.abs(tp), 1) + '%';
         if (r.tpY !== tpY) { if (tpY) r.yz.setAttribute('data-t', tpY); else r.yz.removeAttribute('data-t'); r.tpY = tpY; }
-        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr'); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
+        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr') + (SIRA[s] <= 10 && hizli5(s, nz, an5) ? ' yan' : ''); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
       }
       btcYaz();   // V32
       pozCiz();   // V63
@@ -2357,6 +2359,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     function p5An(n) {   // 5 dk onceye en yakin kayit (en cok 20 sn sapma)
       var e = null, h = n - 300000; P5.forEach(function (x) { var f = Math.abs(x.t - h); if (f <= 20000 && (!e || f < Math.abs(e.t - h))) e = x; }); return e;
+    }
+    function hizli5(s, n, an) {   // V73 (kullanici 25.12): son 5 dk'da %5 ve ustu artan coin
+      var o = an && an.m[s] ? an.m[s] : S5[s] && n - S5[s].t < 90000 ? S5[s].o : 0; return o > 0 && FY[s] / o >= 1.05 - 1e-9;
     }
     function yon5(s, n, an) {   // 1 / -1 / 0
       var o = an && an.m[s] ? an.m[s] : S5[s] && n - S5[s].t < 90000 ? S5[s].o : 0; return !(o > 0 && FY[s] > 0) || FY[s] === o ? 0 : FY[s] > o ? 1 : -1;
