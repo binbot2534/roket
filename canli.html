@@ -238,6 +238,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsSuz .say{margin-left:auto;font-size:12px;color:var(--soluk);white-space:nowrap}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
 .lsYuzde[data-t]{line-height:1.12}.lsYuzde[data-t]::after{content:attr(data-t);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V71: gun tepesi */
+.lsYuzde[data-g]{line-height:1.12}.lsYuzde[data-g]::before{content:attr(data-g);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V72 */
 .lsYuzde.eksi{background:var(--kirmizi)}
 .lsYuzde.notr{background:#4a5361}
 .lsPz{background:#141d2b;border-left:3px solid var(--turuncu);padding-left:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -321,6 +322,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V72: sabit pozisyonda kar yuzdesinin ustunde gunluk yuzde.
   // V71: listede yuzde dugmesinin altinda gun tepesi.
   // V70 (bot V17.05): yalniz TR'deki pozisyonda da kar / Maliyete / 🎯; globalde bos para yokken limit formu TR'nin bos parasini gosterir (tu).
   // V69 (kullanici 24.12 18:58, bot V17.04): satis ekraninda ⏸️ Bekle / ↩️ Normale dön (Hepsini sat'in solunda; bk=0/1 yoksa dugme yok) -> kar_COIN_b1|b0_kod.
@@ -1990,6 +1992,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var tq = +o.tq > 0 && +o.tm > 0 ? +o.tq : 0, tm = +o.tm || 0, e = o._;   // V67: TR'deki dahil
         var k = (f - m) * q + (f - tm) * tq - f * (q + tq) * 0.001, y = k / (m * q + tm * tq) * 100;
         e.f.textContent = tr(f, e.d); e.y.textContent = (y >= 0 ? '+' : '-') + tr(y, 2) + '%'; e.y.className = 'lsYuzde sayi' + (k < 0 ? ' eksi' : '');
+        // V72 (kullanici 25.12): kar yuzdesinin ustunde coinin o anki gunluk (UTC 00) yuzdesi
+        if (EV && EV[o.s] && !DOG[o.s]) dogrula(o.s);
+        var gy = AC[o.s] > 0 ? (f / AC[o.s] - 1) * 100 : null, gT = gy === null ? '' : 'gün ' + (gy >= 0 ? '+' : '-') + tr(Math.abs(gy), 1) + '%';
+        if (e.gT !== gT) { if (gT) e.y.setAttribute('data-g', gT); else e.y.removeAttribute('data-g'); e.gT = gT; }
         e.k.textContent = (k >= 0 ? '+' : '−') + tr(k, Math.abs(k) >= 1000 ? 0 : 2) + ' ' + PB; e.k.className = 'pzK ' + (k >= 0 ? 'art' : 'eks');
       });
     }
