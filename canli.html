@@ -323,6 +323,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V76 (kullanici 26.12): mor isik = ilk 15 + ⤴️ + son 5 dk >= %3 + TR'de var; yanarken listenin en ustunde. Al ekraninda 🎯 satis emri ACIK baslar.
   // V75 (kullanici 26.12): satis ekraninda alicilar satiri global + TR toplam tutarla kiyaslanir (ayna acikken).
   // V74 (kullanici 25.12): 1 dk hacimde birim ayri yazilir: '22 B', '1,25 M'.
   // V73: ilk 10'daki coin son 5 dk'da >= %5 arttiysa yuzde dugmesi mor yanip soner.
@@ -724,7 +725,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     return [0, -2, 1, -4, 2].slice(0, Math.max(1, Math.min(5, n))).sort(function (a, b) { return a - b; })
       .map(function (j) { return Math.round((hc + j * TK) / TK) * TK; });
   }
-  var EO = !AL && String(P.eo) !== '0', eDug = null;   // V55 🎯: EO = satis emri acik; V57: al ekrani her acilista KAPALI baslar
+  var EO = AL || String(P.eo) !== '0', eDug = null;   // V55 🎯: EO = satis emri acik; V76 (kullanici 26.12): al ekrani her acilista ACIK baslar (V57'de kapaliydi)
   function emirDugYaz() {
     if ($('bekleSat')) $('bekleSat').textContent = BS ? (EO ? '⏸️ Stop yok: düşerse bot satmaz' : '⏸️ Beklemede · bot satmaz, stop yok') : BK ? '⏸️ Beklemede · yalnız senin stopun çalışır' : '';
     if (bekDug) { bekDug.textContent = BK ? '↩️ Normale dön' : '⏸️ Bekle'; bekDug.className = 'bekD' + (BK ? ' ac' : ''); }
@@ -2308,13 +2309,15 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if ($('lsSay').textContent !== st) $('lsSay').textContent = st;
       $('lsBos').style.display = suz && UST.length && !GOR.length ? '' : 'none';
       if (FL.length) GOR = FL.concat(GOR.filter(function (x) { return !FAV[EV[x[0]].c]; }));   // V55: favoriler hep en ustte, suzme gizlemez
+      var MOR = {}, ML = TUM.filter(function (x) { return MOR[x[0]] = morMu(x[0], SIRA[x[0]], nz, an5); });
+      if (ML.length) GOR = ML.concat(GOR.filter(function (x) { return !MOR[x[0]]; }));   // V76: mor yanan en ustte (suzme gizlemez)
       for (var i = 0; i < LS_N; i++) {
         var r = SAT[i], x = GOR[i];
         if (!x) { if (r.el.style.display !== 'none') r.el.style.display = 'none'; r.s = ''; continue; }
         var s = x[0], e = EV[s], y = x[1];
         r.s = s; if (r.el.style.display === 'none') r.el.style.display = '';
         var fv = !!FAV[e.c], adY = (fv ? '⭐ ' : '') + e.c; if (r.ad.textContent !== adY) r.ad.textContent = adY;
-        var cf = gnl || fv ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = gnl || fv ? 'srn' : ''; r.cf = cf; }   // V50
+        var srg = gnl || fv || MOR[s], cf = srg ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = srg ? 'srn' : ''; r.cf = cf; }   // V50
         var trv = !TRM && !!TRB[e.c]; if (r.trbV !== trv) { r.trb.className = 'trB' + (trv ? ' var' : ''); r.trbV = trv; }   // V37
         r.fiyat.textContent = tr(FY[s], e.d);
         var y5 = dk15(s, nz), s5 = y5 === null ? 0 : y5 >= 0.05 ? 1 : y5 <= -0.05 ? -1 : 0;   // V48; V51: 15 dk
@@ -2339,7 +2342,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         // V71 (kullanici 25.12): dugmenin altinda gunun (UTC 00) en yuksek yuzdesi; gun tepesi Binance'ten gelmeden yazilmaz
         var tp = TH[s] > 0 && AC[s] > 0 ? (Math.max(TH[s], GM[s] || 0, FY[s]) / AC[s] - 1) * 100 : null, tpY = tp === null ? '' : 'tepe ' + (tp >= 0 ? '+' : '-') + tr(Math.abs(tp), 1) + '%';
         if (r.tpY !== tpY) { if (tpY) r.yz.setAttribute('data-t', tpY); else r.yz.removeAttribute('data-t'); r.tpY = tpY; }
-        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr') + (SIRA[s] <= 10 && hizli5(s, nz, an5) ? ' yan' : ''); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
+        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr') + (MOR[s] ? ' yan' : ''); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
       }
       btcYaz();   // V32
       pozCiz();   // V63
@@ -2362,8 +2365,16 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function p5An(n) {   // 5 dk onceye en yakin kayit (en cok 20 sn sapma)
       var e = null, h = n - 300000; P5.forEach(function (x) { var f = Math.abs(x.t - h); if (f <= 20000 && (!e || f < Math.abs(e.t - h))) e = x; }); return e;
     }
-    function hizli5(s, n, an) {   // V73 (kullanici 25.12): son 5 dk'da %5 ve ustu artan coin
-      var o = an && an.m[s] ? an.m[s] : S5[s] && n - S5[s].t < 90000 ? S5[s].o : 0; return o > 0 && FY[s] / o >= 1.05 - 1e-9;
+    function hizli5(s, n, an) {   // V73 (kullanici 25.12): son 5 dk'da %3 ve ustu artan coin (V76; V73'te %5)
+      var o = an && an.m[s] ? an.m[s] : S5[s] && n - S5[s].t < 90000 ? S5[s].o : 0; return o > 0 && FY[s] / o >= 1.03 - 1e-9;
+    }
+    // V76 (kullanici 26.12) MOR: gunluk sirada ilk 15 + ⤴️ + son 5 dk >= %3 + Binance TR'de var. Yandigi surece listenin en ustunde (kendi sirasi
+    // S.. yazar). Sinirda her saniye yer degistirmesin diye sartlar bozulduktan MOR_BEKLE sonra soner.
+    var MOR_N = 15, MOR_BEKLE = 10000, MORT = {};
+    function morMu(s, sira, n, an) {
+      if (sira <= MOR_N && (TRM || TRB[EV[s].c]) && hizli5(s, n, an) && hrk(s)) MORT[s] = n;
+      else if (!(sira <= MOR_N && n - MORT[s] >= 0 && n - MORT[s] < MOR_BEKLE)) delete MORT[s];
+      return MORT[s] > 0;
     }
     function yon5(s, n, an) {   // 1 / -1 / 0
       var o = an && an.m[s] ? an.m[s] : S5[s] && n - S5[s].t < 90000 ? S5[s].o : 0; return !(o > 0 && FY[s] > 0) || FY[s] === o ? 0 : FY[s] > o ? 1 : -1;
