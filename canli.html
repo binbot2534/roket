@@ -58,6 +58,10 @@ body.bayat .fiyat,body.bayat .kz .buyuk,body.bayat .kz .yuzde,body.bayat #gunYuz
 body.bayat #cv,body.bayat #gSag{opacity:.45}
 .dortlu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
 .mini{padding:5px 8px;border-radius:10px;background:var(--kart);border:1px solid var(--cizgi);min-width:0}
+button.birD{font:inherit;text-align:left;border-color:#6b4d24;cursor:pointer}   /* V80 */
+button.birD .d{color:var(--turuncu)}
+button.birD.sec{background:#2a2013;border-color:var(--turuncu)}
+button.birD.kap{opacity:.45}
 .mini .e{font-size:11px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .d{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .derinSatir{font-size:12.5px;color:var(--soluk);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
@@ -323,6 +327,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V80 (kullanici 27.12): satis ekraninda 'Emirler 0/1' kutusunun yerinde 'Maliyet +%1': hedefi net %1'e ceker (kar_COIN_d10); fiyat ustundeyse onayla hemen satar.
   // V79 (kullanici 26.12): listede '5 dk' dugmesi: butun coinlerden son 5 dk'da artida olanlar, yuksekten dusuge.
   // V78 (kullanici 26.12, bot V17.09): satis ekraninda + geri geldi (hedef 0,5'er artar); kar tamponu stop cizgisinde gorunur.
   // V77 (kullanici 26.12): listede fiyatin altindaki '15 dk' yerine kayan '5 dk' degisimi.
@@ -802,6 +807,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     Array.prototype.forEach.call(satir.querySelectorAll('button[data-k]'), function (b) {
       var bk = +b.getAttribute('data-k'); b.className = ((BEK != null ? bk === BEK : bk === SECK) ? (BEK != null ? 'sec bekle' : 'sec') : '') + (bk === MAL ? ' mal' : '');
     });
+    if (birDug) { birDug.className = 'mini birD' + ((BEK != null ? BEK : SECK) === 1 && !gizle ? ' sec' : '') + (gizle ? ' kap' : ''); birDug.setAttribute('aria-pressed', SECK === 1 && !gizle ? 'true' : 'false'); }   // V80
     window.__kar = { sec: SECK, H: H, EP: EP.slice(), gizli: gizle, ks: KSEC.slice(), geri: geri, bek: BEK };
   }
   function titret(tur) { try { var tg = TG(); tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(tur || 'light'); } catch (e) {} }
@@ -860,6 +866,21 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     bekDug.addEventListener('click', function () {
       if (Date.now() - karSon < 2500) return;
       if (BK) { titret(); tgIle(function () { bekleGonder(false); }); } else onayAc('bekle');
+    });
+  })();
+  var birDug = null;
+  if (!AL && M > 0 && Q > 0) (function () {   // V80: [Maliyet +%1]
+    var k = $('emir').parentNode; k.style.display = 'none';
+    birDug = document.createElement('button'); birDug.type = 'button'; birDug.id = 'birDugme'; birDug.className = 'mini birD';
+    birDug.setAttribute('aria-label', 'Net yüzde 1 kârla sat'); birDug.innerHTML = '<div class="e">Maliyet</div><div class="d sayi">+%1</div>';
+    k.parentNode.insertBefore(birDug, k);
+    birDug.addEventListener('click', function () {
+      if (window.__kar && window.__kar.gizli) {
+        hata(HT === 'iz' ? 'Hedefe ulaşıldı, iz sürüyor: +%1 düğmesi şu an çalışmaz.' : HT === 'senin' ? 'Bu pozisyonda kendi satış fiyatın var: +%1 düğmesi çalışmaz.' : 'Satış emri kapalı: önce 🎯 Emir kapalı düğmesine basıp aç, sonra +%1\'e bas.'); boyut(); return;
+      }
+      bekIptal();
+      if (SECK === 1) { karYaz(); hata('Hedef zaten net %1' + (karHedef(1) > 0 ? ': ' + tr(karHedef(1), D) : '') + '. Fiyat oraya gelince satılır.', true); boyut(); return; }
+      karSec(1, false);
     });
   })();
   function raporGonder() {
