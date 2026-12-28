@@ -327,6 +327,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
   // V82 (kullanici 28.12): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
@@ -2424,14 +2425,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var MOR_N = 15, MORT = {}, MORK = {};
     function morTepe(s) { return Math.max(TH[s] || 0, GM[s] || 0); }
     function morOlc(k, k5, ac, dk) {   // k: [t,o,h,c,hacim] kapanmis 1 dk, k5: [t,h]; dk: olculen dakikanin basi
-      var i = -1, j, H = 0, E = 0, V = 0, sic = 0; for (j = 0; j < k.length; j++) if (k[j][0] === dk) i = j;
+      var i = -1, j, H = 0, E = 0, V = 0, VM = 0, sic = 0; for (j = 0; j < k.length; j++) if (k[j][0] === dk) i = j;
       if (i < 5) return false;
       var b = k[i - 4][0];
       for (j = 0; j <= i; j++) if (k[j][0] >= GUN) { H = Math.max(H, k[j][2]); if (k[j][0] < b) E = Math.max(E, k[j][2]); }
       k5.forEach(function (x) { if (x[0] >= GUN && x[0] + 300000 <= dk + 60000) H = Math.max(H, x[1]); if (x[0] >= GUN && x[0] + 300000 <= b) E = Math.max(E, x[1]); });
-      for (j = i - 4; j <= i; j++) { V += k[j][4]; sic = Math.max(sic, k[j][3] / k[j][1] - 1); }
+      for (j = i - 4; j <= i; j++) { V += k[j][4]; VM = Math.max(VM, k[j][4]); sic = Math.max(sic, k[j][3] / k[j][1] - 1); }
       var c = k[i][3];
-      return c > k[i][1] && c > H * 0.99 && Math.max(k[i][2], k[i - 1][2]) >= H * (1 - 1e-9) && c / k[i - 5][3] - 1 > 0.02 && sic < 0.02 && V >= (TRM ? 200000 : 5000) && E / ac - 1 < 0.08;
+      return c > k[i][1] && c > H * 0.99 && Math.max(k[i][2], k[i - 1][2]) >= H * (1 - 1e-9) && c / k[i - 5][3] - 1 > 0.02 && sic < 0.02 && VM < 0.6 * V && V >= (TRM ? 200000 : 5000) && E / ac - 1 < 0.08;
     }
     function morIste(s) {
       var nb = simdiB(), dk = Math.floor(nb / 60000) * 60000, x = MORK[s];
