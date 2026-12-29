@@ -28,17 +28,18 @@ body{height:var(--tg-viewport-stable-height,100vh);display:flex;flex-direction:c
 @keyframes nabiz{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
 .fiyatSatir{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 14px}
 .fiyat{font-size:34px;font-weight:700;line-height:1.08;letter-spacing:-.01em}
-.gunKutu{text-align:right;font-size:11px;color:var(--soluk);line-height:1.3}
+.gunKutu{flex:none;white-space:nowrap;text-align:right;font-size:11px;color:var(--soluk);line-height:1.3}
 .gunKutu b{font-size:19px}
 .gunTepe{display:block;font-size:13px;font-weight:600;color:var(--turuncu);line-height:1.25}
 .tepe{padding:0 14px 2px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{display:flex;flex-direction:column;gap:8px;padding:4px 14px 10px;flex:1;min-height:0}
 .kz{padding:7px 12px;border-radius:14px;background:var(--kart);border:1px solid var(--cizgi);flex:none}
-.kz .satir{display:flex;align-items:baseline;gap:10px}
+.kz .satir{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
 .kz .buyuk{font-size:30px;font-weight:700;line-height:1.1}
 .kz .yuzde{font-size:16px;font-weight:600}
-.kz .et{margin-left:auto;font-size:11px;color:var(--soluk);text-align:right;line-height:1.2}
+.kz .et{margin-left:auto;align-self:center;font-size:11px;color:var(--soluk);text-align:right;line-height:1.2}
 .kz .alt{font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kz .alt b{color:var(--yazi);font-weight:600}
 .grafik{position:relative;flex:1;min-height:150px;border-radius:14px;background:#0f151c;border:1px solid #1a222c;overflow:hidden}
 #cv{position:absolute;left:0;top:0;bottom:0;right:92px}
 .gSag{position:absolute;top:0;right:0;width:92px;z-index:3;pointer-events:none;font-size:11px}
@@ -46,7 +47,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:4px 14px 10px;flex:1;min
 .gSag .fk{position:absolute;right:4px;display:flex;flex-direction:column;align-items:stretch;min-width:46px}
 .gSag .fk b{display:block;height:18px;line-height:18px;padding:0 6px;font-size:12px;color:#0b0f14;text-align:center}
 .gSag .fk i{display:block;height:15px;line-height:15px;font-style:normal;font-size:11px;color:#c3ccd7;background:#1b2430;text-align:center}
-.gBilgi{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;line-height:1.4;pointer-events:none;white-space:nowrap}
+.gBilgi{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;line-height:1.4;pointer-events:none;white-space:nowrap;background:rgba(15,21,28,.88);border-radius:4px}
 .gBilgi.kutu{z-index:5;background:#151d27;padding:3px 7px;border-radius:6px;color:#e8edf3;box-shadow:0 0 0 1px #222c38}
 .gTD{position:absolute;z-index:3;font-size:11px;color:#e8edf3;pointer-events:none;white-space:nowrap}
 .gYuk{position:absolute;left:12px;top:50%;z-index:3;font-size:13px;color:#8793a2;pointer-events:none}
@@ -95,7 +96,7 @@ button.birD.kap{opacity:.45}
 .karSatir button.mal{flex:none;width:66px;font-size:12.5px;color:var(--turuncu)}   /* V31: Maliyete; V34 sabit genislik */
 .karSatir button.rapor{font-size:14px;color:var(--yazi)}   /* V34: al ekraninda 5 gun raporu */
 body:not(.al) .karSatir button.ke{flex:1;text-align:center;padding:0;border:1px solid #243042;border-radius:10px;background:#0f151c}   /* V34: [−][Kâr %3][Maliyete] */
-.karSatir button.emirD{font-size:13px;color:var(--yesil);border-color:#1f5a43} .karSatir button.emirD.kap{color:#ffb4b9;border-color:#6b2a31;background:#1c0f12}
+.karSatir button.emirD{flex:1.4;font-size:13px;color:var(--yesil);border-color:#1f5a43} .karSatir button.emirD.kap{color:#ffb4b9;border-color:#6b2a31;background:#1c0f12}
 .yildiz{flex:none;width:36px;height:32px;margin:-6px 0 -6px 2px;padding:0;border:0;background:transparent;font-size:19px;line-height:32px;color:var(--soluk);font-family:inherit}
 .bekleSat{margin-top:4px;font-size:13px;font-weight:700;color:var(--turuncu)}
 .hacCanli{padding:0 14px 3px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hacCanli b{color:var(--yazi)} .hacCanli b.hAl{color:var(--yesil)} .hacCanli b.hSat{color:var(--kirmizi)} .hacCanli:empty{display:none} .solBlok .hacCanli{padding-right:0;font-size:11.5px} @media (max-width:375px){.solBlok .hacCanli{font-size:10.5px}}
@@ -128,6 +129,8 @@ body.al #kzKart{display:none!important}   /* V47 (kullanici 21.12): al ekraninda
 .siraKutu{display:flex;flex-direction:column;justify-content:center;align-self:center;margin:0 auto 0 12px;line-height:1.15;white-space:nowrap}
 .siraKutu .sira{font-size:15px;font-weight:800;color:#fff}
 .siraKutu .hac24{font-size:15px;font-weight:700;color:var(--turuncu)}
+body:not(.al) .siraKutu{align-self:flex-end;padding-bottom:1px}
+.fiyat.uzun+.siraKutu{margin-left:4px} .fiyat.uzun+.siraKutu .sira,.fiyat.uzun+.siraKutu .hac24{font-size:13px} .fiyat.uzun~.gunKutu .gunTepe{font-size:12px}
 .ustBlok{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 14px 2px}
 .ustBlok .solBlok{min-width:0}
 .ustBlok .fiyatSatir{padding:0;justify-content:flex-start;align-items:center}
@@ -327,6 +330,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V84 (kullanici 29.12): satis ekrani: sira / hacim fiyatin yaninda alt alta (al ekrani gibi); kartta 'Toplam X $ yatirim', altinda her kasanin yatirimi ve kari;
+  //   grafikte Hedef yazisi fiyat kutusunun altina dusmez; 🎯 dugmesi genis; 'Satsan' 100 $ ustunde kurussuz.
   // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
   // V82 (kullanici 28.12): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
@@ -684,6 +689,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     TEK_KURAL = TRY_YOK ? COIN + ' TR\'de yok, yalnız global alır; global doluysa bot önce sorar.'
       : 'Boş parası olan kasa alır. Global doluysa TR alır; ikisi de doluysa elindeki satılıp alınır, coinler farklıysa bot hangisini satacağını sorar.';
   })();
+  function siraKutuYap() {   // V47 al, V84 satis: sira ustte, hacim altta, fiyatin yaninda
+    var sk = document.createElement('div'); sk.className = 'siraKutu sayi'; sk.appendChild($('sira')); sk.appendChild($('hac24'));
+    $('fiyat').parentNode.insertBefore(sk, $('fiyat').nextSibling);
+  }
   if (AL) {
     if (!SYM) hata('Coin bilgisi eksik. Radar bildirimindeki 📈 Canlı düğmesinden aç.');
     $('kzEt').innerHTML = 'Al\'dan sonra<br>bot hedefi';
@@ -695,19 +704,19 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     $('evet').className = 'evet al'; $('evet').textContent = 'Evet, al';
     document.body.classList.add('al');   // V21: Binance tarzi al ekrani (limit formu + emir defteri)
     try { document.body.insertBefore($('kzKart'), document.body.firstChild); } catch (e) {}   // V23: Hedef en ustte (V47: al ekraninda gizli)
+    siraKutuYap();
     try {   // V47 (kullanici 21.12): sira / hacim fiyatin yaninda alt alta; 'Bugun (UTC 00)' % ve Tepe, 1g'nin hemen ustunde (sagda)
-      var sk = document.createElement('div'); sk.className = 'siraKutu sayi'; sk.appendChild($('sira')); sk.appendChild($('hac24'));
-      $('fiyat').parentNode.insertBefore(sk, $('fiyat').nextSibling);
       // solda fiyat (+ sira/hacim) ve altinda 'Gun tepesi' satiri; sagda 'Bugun (UTC 00)' kutusu, ikisi de 1g sekmesinin hemen ustunde biter
       var fs = document.querySelector('.fiyatSatir'), gk = document.querySelector('.gunKutu');
       var ub = document.createElement('div'), sol = document.createElement('div'); ub.className = 'ustBlok'; sol.className = 'solBlok';
       fs.parentNode.insertBefore(ub, fs); sol.appendChild(fs); sol.appendChild($('tepe')); sol.appendChild($('hacCanli')); ub.appendChild(sol); ub.appendChild(gk);
     } catch (e) {}
   } else {
+    siraKutuYap();
     if (!SYM || !(M > 0) || !(Q > 0)) { hata('Pozisyon bilgisi eksik. Telegram\'da "canli" yazıp alttaki 📈 düğmesinden aç.'); }
     $('ozet').textContent = 'Maliyet ' + tr(M, D) + ' · ' + tr(Q, Q >= 100 ? 0 : 4) + ' adet · ' + tr(M * Q, 0) + ' ' + PB + ' yatırım';
     if (TR1) { $('kzEt').innerHTML = 'Yalnız TR<br>komisyon dahil'; document.body.classList.add('tr1'); }   // V68
-    if (TQ) { var oT = document.createElement('div'); oT.className = 'alt sayi'; oT.id = 'ozetTR'; $('ozet').parentNode.appendChild(oT); $('kzEt').innerHTML = 'Global + TR<br>komisyon dahil'; $('ozet').textContent = 'Global ' + tr(M * Q, 0) + ' $ · TR ' + tr(TM * TQ, 0) + ' $ yatırım · maliyet ' + tr(M, D); }   // V67
+    if (TQ) { var oT = document.createElement('div'); oT.className = 'alt sayi'; oT.id = 'ozetTR'; $('ozet').parentNode.appendChild(oT); $('kzEt').innerHTML = 'Global + TR<br>komisyon dahil'; $('ozet').innerHTML = 'Toplam <b>' + tr(M * Q + TM * TQ, 0) + ' $</b> yatırım · maliyet ' + tr(M, D); }   // V67, V84
     $('emir').textContent = EMIR ? EMIR : 'yok';
     if (BS || BK !== null) { var bkS = document.createElement('div'); bkS.className = 'bekleSat'; bkS.id = 'bekleSat'; $('ozet').parentNode.appendChild(bkS); }
     if (HT === 'iz') $('m1e').textContent = 'İz korumaya';
@@ -1426,8 +1435,19 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     else {
       var uste = et.filter(function (e) { return e.top + e.boy / 2 < fyb + kH / 2; }), alta = et.filter(function (e) { return e.top + e.boy / 2 >= fyb + kH / 2; });
       var gerek = function (L) { return L.reduce(function (t, e) { return t + e.boy + 3; }, 0); }, yerU = fyb - 3, yerA = pH - fyb - kH - 3;
-      while (alta.length && gerek(alta) > yerA && gerek(uste) + alta[0].boy + 3 <= yerU) uste.push(alta.shift());       // altta yer yoksa uste
-      while (uste.length && gerek(uste) > yerU && gerek(alta) + uste[uste.length - 1].boy + 3 <= yerA) alta.unshift(uste.pop());   // ustte yer yoksa alta
+      // V84: fiyatin ustundeki cizginin yazisi kutunun altina dusmesin: yer darsa once 'gun %' satiri gizlenir, sonra Maliyet / Stop tek satira iner, kutu en cok
+      // KAY px kayar; yine sigmazsa oteki yana gecer
+      var KAY = 20, tekS = function (e) { return e.yazi === 'Maliyet' || e.yazi === 'Stop'; };
+      var kisa = function (L) { return L.reduce(function (t, e) { return t + (tekS(e) ? 14 : 27) + 3; }, 0) - 3; };
+      var ekSil = function (L, yer) {
+        if (gerek(L) - 3 > yer) L.forEach(function (e) { if (e.ek) { e.ek = ''; e.boy = 27; } });
+        if (gerek(L) - 3 > yer) L.forEach(function (e) { if (tekS(e)) { e.yazi += ' ' + e.fiyat; e.fiyat = ''; e.boy = 14; } });
+      };
+      while (alta.length && kisa(alta) > yerA + KAY && kisa(uste.concat([alta[0]])) <= yerU) uste.push(alta.shift());       // altta yer yoksa uste
+      while (uste.length && kisa(uste) > yerU + KAY && kisa(alta.concat([uste[uste.length - 1]])) <= yerA) alta.unshift(uste.pop());   // ustte yer yoksa alta
+      ekSil(uste, yerU + KAY); ekSil(alta, yerA + KAY);
+      if (gerek(uste) - 3 > yerU) fyb = Math.min(pH - kH, fyb + Math.min(KAY, gerek(uste) - 3 - yerU, Math.max(0, yerA - gerek(alta))));
+      else if (gerek(alta) - 3 > yerA) fyb = Math.max(0, fyb - Math.min(KAY, gerek(alta) - 3 - yerA, yerU - gerek(uste)));
       yerlestir(uste, 0, fyb - 3); yerlestir(alta, fyb + kH + 3, pH);
     }
     et.forEach(function (e) {
@@ -1474,11 +1494,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var b = alis, simdi = Date.now();
     if (!AL && b > 0 && M > 0 && Q > 0) {
       var pG = (b - M) * Q - b * Q * 0.001, pT = TQ ? (b - TM) * TQ - b * TQ * 0.001 : 0, pnl = pG + pT, yzd = pnl / (M * Q + TM * TQ) * 100;   // V67: TR dahil
-      if (TQ) { $('ozetTR').textContent = 'Global ' + (pG >= 0 ? '+' : '−') + tr(pG, 2) + ' $ · TR ' + (pT >= 0 ? '+' : '−') + tr(pT, 2) + ' $'; }
+      if (TQ) {   // V84: her kasanin yatirimi ve kari yan yana
+        var kasaY = function (ad, y, p) { return ad + ' ' + tr(y, 0) + ' $ <b style="color:' + (p >= 0 ? YESIL : KIRMIZI) + '">' + (p >= 0 ? '+' : '−') + tr(p, 2) + ' $</b>'; };
+        $('ozetTR').innerHTML = kasaY('Global', M * Q, pG) + ' · ' + kasaY('TR', TM * TQ, pT);
+      }
       var renk = pnl >= 0 ? YESIL : KIRMIZI;
-      $('pnl').textContent = (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' ' + PB; $('pnl').style.color = renk;
+      $('pnl').textContent = (pnl >= 0 ? '+' : '−') + tr(pnl, 2) + ' ' + PB; $('pnl').style.color = renk; $('pnl').style.fontSize = $('pnl').textContent.length > 8 ? '25px' : '';
       $('yuzde').textContent = yz(yzd); $('yuzde').style.color = renk;
-      $('elde').textContent = tr(b * (Q + TQ) * 0.999, b * (Q + TQ) >= (TQ || TR1 ? 100 : 1000) ? 0 : 2) + ' ' + PB;
+      $('elde').textContent = tr(b * (Q + TQ) * 0.999, b * (Q + TQ) >= 100 ? 0 : 2) + ' ' + PB;
       var hedefFiyat = HT === 'iz' ? IZ : H;
       if (hedefFiyat > 0) {
         var kx = HT === 'iz' ? Math.max(0, (1 - hedefFiyat / b) * 100) : (hedefFiyat / b - 1) * 100, kd = kx >= 10 ? 1 : 2;   // V7: '+%10,…' kesilmesin
@@ -1490,7 +1513,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     var gf = b > 0 ? b : (m1.length ? m1[m1.length - 1].c : 0);
     if (gf > 0) {
-      var fy = tr(gf, D); $('fiyat').textContent = fy; $('fiyat').style.fontSize = fy.length > 8 ? '28px' : '34px';
+      var fy = tr(gf, D); $('fiyat').textContent = fy; $('fiyat').classList.toggle('uzun', fy.length > 9); $('fiyat').style.fontSize = fy.length > 9 ? '23px' : fy.length > 8 ? '28px' : '34px';   // V84: 8 ondalikli fiyat (0,00000430)
       $('fiyat').style.color = gf >= (onceki || gf) ? YESIL : KIRMIZI;
     }
     if (gf > 0 && gunAcilis > 0) {
