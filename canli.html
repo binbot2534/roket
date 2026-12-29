@@ -330,6 +330,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
+  // V85 (kullanici 29.12 14:53, bot V17.20): 'kar %2,5'i gecince stop +%1' kalkti (kilitST).
   // V84 (kullanici 29.12): satis ekrani: sira / hacim fiyatin yaninda alt alta (al ekrani gibi); kartta 'Toplam X $ yatirim', altinda her kasanin yatirimi ve kari;
   //   grafikte Hedef yazisi fiyat kutusunun altina dusmez; 🎯 dugmesi genis; 'Satsan' 100 $ ustunde kurussuz.
   // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
@@ -852,10 +853,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   //   (en az %0,5; art arda basislar toplanir, son basistan 1,5 sn sonra TEK istek), yaziya dokununca %3; deger bota 'd'+onda bir
   //   (kar_COIN_d25_kod = %2,5). Al ekrani: kar secimi yok (Al genel karla); yerine '📄 5 gün raporu' (bota rapor_COIN -> PDF sohbete).
   var KAR_TAVAN = 3, KAR_ADIM = 0.5, KAR_ALT = 0.5, KAR_UST = 50;
-  function kilitST() {   // V78: botun kar tamponu ekranda da gorunsun: hedef > %2,5 iken kar %2,5'i gecince ya da hedef %3'un ustune cikinca stop +%1'e
+  function kilitST() {   // V78: botun kar tamponu ekranda da gorunsun: hedef %3'un ustune cikinca stop +%1'e (V85: %2,5 kurali kalkti)
     if (AL || !EO || BK || HT !== 'hedef' || !(M > 0) || !(ST > 0) || !(alis > 0)) return;
-    if (SECK > 2.5 && alis >= M * 1.025) { ST = Math.max(ST, M * 1.01); if (STO !== null) STO = Math.max(STO, M * 1.01); }   // %2,5 goruldu: hedef %3'e donse de kalir
-    else if (SECK > KAR_TAVAN && alis >= M * 1.015) ST = Math.max(ST, M * 1.01);
+    if (SECK > KAR_TAVAN && alis >= M * 1.015) ST = Math.max(ST, M * 1.01);
   }
   function dugme(etiket, k, pm, once) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = etiket;
