@@ -330,7 +330,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 <script>
 (function () {
   'use strict';
-  // V85 (kullanici 29.12 14:53, bot V17.20): 'kar %2,5'i gecince stop +%1' kalkti (kilitST).
+  // V86 (kullanici 29.12 15:10, bot V17.21): stop hic +%1'e cekilmez (kar %2,5 ve + dugmesi kurallari kalkti).
   // V84 (kullanici 29.12): satis ekrani: sira / hacim fiyatin yaninda alt alta (al ekrani gibi); kartta 'Toplam X $ yatirim', altinda her kasanin yatirimi ve kari;
   //   grafikte Hedef yazisi fiyat kutusunun altina dusmez; 🎯 dugmesi genis; 'Satsan' 100 $ ustunde kurussuz.
   // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
@@ -554,7 +554,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var TK = sayiAl('tk') > 0 ? sayiAl('tk') : Math.pow(10, -D);
   var POZK = sayiAl('k');                             // pozisyonun su anki kari
   if (!AL && !(POZK > 0) && M > 0 && H > 0) POZK = Math.round((H / M - 1) * 1000) / 10;
-  var STO = null, SECK = AL ? KAR : POZK, karSon = 0, EP_T0 = sayiAl('et') || T0, sonrakiTepe = 0;
+  var SECK = AL ? KAR : POZK, karSon = 0, EP_T0 = sayiAl('et') || T0, sonrakiTepe = 0;
   var $ = function (id) { return document.getElementById(id); };
   var YESIL = '#2ebd85', KIRMIZI = '#f6465d';
 
@@ -832,11 +832,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
     if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
     if (!gitti) { hata('Kâr isteği gönderilemedi. Sohbete "' + COIN.toLowerCase() + ' kar ' + tr(k, k % 1 ? 1 : 0) + '" yaz.'); boyut(); return; }
-    var ekS = '';
-    if (!BK && HT === 'hedef' && ST > 0) {   // V78
-      if (k > KAR_TAVAN) { if (STO === null) STO = ST; if (alis > M * 1.01) { ST = Math.max(ST, M * 1.01); ekS = ' Stop +%1\'e geliyor.'; } else ekS = ' Fiyat +%1,5\'i görünce stop +%1\'e gelir.'; }
-      else if (STO !== null && SECK > KAR_TAVAN) { ST = STO; STO = null; }
-    }
     karSon = Date.now(); SECK = k;
     var yh = karHedef(k);
     if (yh > 0) {
@@ -845,7 +840,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     }
     pozSakla({ k: k, h: H > 0 ? H : '', ep: EP.join('_'), e: EP.length ? '0/' + EP.length : '', et: EP_T0, eo: EO ? 1 : 0 });
     karYaz();
-    hata('✅ Kâr ' + karBicim(k) + ' bota gitti' + (yh > 0 ? ': yeni hedef ' + tr(yh, D) : '') + '.' + ekS + ' Emirler birkaç saniyede taşınır; sonuç sohbette.', true);
+    hata('✅ Kâr ' + karBicim(k) + ' bota gitti' + (yh > 0 ? ': yeni hedef ' + tr(yh, D) : '') + '. Emirler birkaç saniyede taşınır; sonuç sohbette.', true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Kâr') >= 0) { hh.style.display = 'none'; boyut(); } }, 8000);
     boyut();
   }
@@ -853,10 +848,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   //   (en az %0,5; art arda basislar toplanir, son basistan 1,5 sn sonra TEK istek), yaziya dokununca %3; deger bota 'd'+onda bir
   //   (kar_COIN_d25_kod = %2,5). Al ekrani: kar secimi yok (Al genel karla); yerine '📄 5 gün raporu' (bota rapor_COIN -> PDF sohbete).
   var KAR_TAVAN = 3, KAR_ADIM = 0.5, KAR_ALT = 0.5, KAR_UST = 50;
-  function kilitST() {   // V78: botun kar tamponu ekranda da gorunsun: hedef %3'un ustune cikinca stop +%1'e (V85: %2,5 kurali kalkti)
-    if (AL || !EO || BK || HT !== 'hedef' || !(M > 0) || !(ST > 0) || !(alis > 0)) return;
-    if (SECK > KAR_TAVAN && alis >= M * 1.015) ST = Math.max(ST, M * 1.01);
-  }
   function dugme(etiket, k, pm, once) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = etiket;
     if (pm) { b.setAttribute('data-pm', String(pm)); b.className = 'pm'; b.setAttribute('aria-label', pm > 0 ? 'Kârı 0,5 puan artır' : 'Kârı 0,5 puan azalt'); }
@@ -1361,7 +1352,6 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (HT === 'iz') L.push({ k: 'h', f: IZ, renk: '#f0a040', yazi: 'İz koruma', ek: gunEk(IZ) });   // V30: hedef/iz sari
       else L.push({ k: 'h', f: H, renk: '#f0a040', yazi: HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), ek: gunEk(H) });
       L.push({ k: 'm', f: M, renk: '#aeb8c4', yazi: 'Maliyet', ek: '' });   // V30: daha belirgin gri
-      kilitST();   // V78
       if (ST > 0) L.push({ k: 's', f: ST, renk: KIRMIZI, yazi: 'Stop', ek: '' });   // V30: stop kirmizi
     }
     var simdiA = Date.now(), silA = false;   // V36: 'dolmuş olabilir' cizgisi 2 dk sonra kalkar
