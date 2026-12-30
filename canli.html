@@ -1802,9 +1802,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     while (d > 0 && n % 10 === 0) { n = n / 10; d--; }
     return 'p' + n + 'e' + d;
   }
-  function limGonder() {
+  function limGonder(gor) {   // gor: basilan an ekranda gorulen fiyat (v87)
     limDurum(); if ($('limAl').disabled) return;
-    var fy = limFiyat(), tur = LIM.t === 'p' ? limKod(fy) : LIM.t;
+    var fy = gor > 0 ? gor : limFiyat(), taze = Date.now() - sonVeri < 10000;   // veri donmussa eski fiyat gonderilmez, bot defterden okur
+    var tur = LIM.t === 'p' || taze ? limKod(fy) : LIM.t;
     var link = 'https://t.me/' + BOT + '?start=la_' + COIN + '_' + NONCE + '_' + tur + '_' + LIM.yzd + (EO ? '' : '_x'), gitti = false;
     window.__limLink = (window.__limLink || []).concat([link]);
     var tg = TG();
@@ -1813,8 +1814,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (!gitti) { hata('Limit emri gönderilemedi. Binance uygulamasından verebilirsin.'); boyut(); return; }
     limGonderildi = Date.now(); limDurum(); titret('medium');
     try { var b_ = bosYazi(); alisEkle(fy, b_ ? b_.u * LIM.yzd / 100 / fy : 0); } catch (e) {}   // V29: grafikte limit alis cizgisi
-    hata('✅ Limit emri bota gitti (' + (LIM.t === 'p' ? tr(fy, D) : LIM.t === 'q1' ? 'Queue 1' : 'Queue 5') + ', boş ' + QAD + ' %' + LIM.yzd
-      + '). Fiyatı bot o an defterden alır; sonuç ve ❌ İptal bot sohbetinde.'
+    hata('✅ Limit emri bota gitti (' + (tur.charAt(0) === 'p' ? tr(fy, D) : LIM.t === 'q1' ? 'Queue 1' : 'Queue 5') + ', boş ' + QAD + ' %' + LIM.yzd
+      + (tur.charAt(0) === 'p' ? '). Sonuç ve' : '). Fiyatı bot o an defterden alır; sonuç ve')
+      + ' ❌ İptal bot sohbetinde.'
       + (KAR !== KAR0 ? ' Seçtiğin kâr (%' + tr(KAR, KAR % 1 ? 1 : 0) + ') yalnız Hızlı Al için; limit alım genel kârla (%' + tr(KAR0, KAR0 % 1 ? 1 : 0) + ') takibe girer.' : ''), true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Limit emri bota') >= 0) hh.style.display = 'none'; }, 15000);
     setTimeout(limDurum, 3050);
@@ -1839,7 +1841,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       limDurum(); if ($('limAl').disabled) return;
       var fy = limFiyat(), la = sorlar && sorlar.length ? parseFloat(sorlar[0][0]) : 0;
       if (LIM.t === 'p' && la > 0 && fy >= la - TK / 2) { onayAc('limit'); return; }   // hemen dolar: once sor
-      tgIle(limGonder);
+      tgIle(function () { limGonder(fy); });
     });
     limTip(LIM.t);
     window.__lim = function () { return { t: LIM.t, yzd: LIM.yzd, fy: limFiyat(), elle: LIM.elle, link: window.__limLink || [] }; };   // test icin
