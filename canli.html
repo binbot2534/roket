@@ -47,6 +47,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:4px 14px 10px;flex:1;min
 .gSag .fk{position:absolute;right:4px;display:flex;flex-direction:column;align-items:stretch;min-width:46px}
 .gSag .fk b{display:block;height:18px;line-height:18px;padding:0 6px;font-size:12px;color:#0b0f14;text-align:center}
 .gSag .fk i{display:block;height:15px;line-height:15px;font-style:normal;font-size:11px;color:#c3ccd7;background:#1b2430;text-align:center}
+.gPar{position:absolute;right:4px;z-index:6;height:20px;line-height:20px;padding:0 6px;font-size:12px;font-weight:700;color:#0b0f14;background:#dfe6ee;border-radius:3px;pointer-events:none;white-space:nowrap}
 .gBilgi{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;line-height:1.4;pointer-events:none;white-space:nowrap;background:rgba(15,21,28,.88);border-radius:4px}
 .gBilgi.kutu{z-index:5;background:#151d27;padding:3px 7px;border-radius:6px;color:#e8edf3;box-shadow:0 0 0 1px #222c38}
 .gTD{position:absolute;z-index:3;font-size:11px;color:#e8edf3;pointer-events:none;white-space:nowrap}
@@ -277,7 +278,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     <div class="alt sayi" id="ozet"></div>
   </section>
   <div class="sekme" id="sekme" role="tablist" aria-label="Mum aralığı"><button data-a="1" class="sec">1dk</button><button data-a="3">3dk</button><button data-a="15">15dk</button><button data-a="60">1sa</button><button data-a="1440">1g</button></div>
-  <div class="grafik"><div id="cv" role="img" aria-label="Canlı mum grafiği"></div><div class="gBilgi" id="gBilgi"></div><div class="gTD" id="gTepe" style="display:none"></div><div class="gTD" id="gDip" style="display:none"></div><div class="gSag" id="gSag"></div><div class="gYuk" id="gYuk">Grafik yükleniyor…</div><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
+  <div class="grafik"><div id="cv" role="img" aria-label="Canlı mum grafiği"></div><div class="gBilgi" id="gBilgi"></div><div class="gPar" id="gPar" style="display:none"></div><div class="gTD" id="gTepe" style="display:none"></div><div class="gTD" id="gDip" style="display:none"></div><div class="gSag" id="gSag"></div><div class="gYuk" id="gYuk">Grafik yükleniyor…</div><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
   <section class="islem" id="islem" aria-label="Limit alım">
     <div class="form">
       <div class="tip" id="tip" role="group" aria-label="Fiyat türü"><button type="button" data-t="q1" class="sec">Queue 1</button><button type="button" data-t="q5">Queue 5</button><button type="button" data-t="p">Fiyat</button></div>
@@ -1195,7 +1196,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (SYM && simdi - Math.max(sonVeri, wsAcilis) > 6000) yenile('sessiz');   // 6 sn hic veri yok (derinlik her saniye gelir)
     else if (SYM && m1.length && simdi - sonRest > 30000 && m1[m1.length - 1].t < Math.floor(simdi / 60000) * 60000 - 60000) gecmisYukle();   // dakika atlandiysa
     sureYaz(); alDurum(); limDurum();
-    if (secim && simdi - secimZaman > 4000) secimKaldir();
+    if ((secim || parY != null) && !basili && simdi - secimZaman > 4000) secimKaldir();
     istek();   // mum geri sayimi her saniye
   }
   setInterval(bekci, 1000);
@@ -1279,12 +1280,23 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       return true;
     } catch (e) { grafik = null; mumS = null; window.__grafikHata = String(e && e.message || e); return false; }
   }
+  var parX = null, basili = false;
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (o, i) { if (gEl) gEl.addEventListener(o, function (e) { basili = i < 2 || !!(e.touches && e.touches.length); secimZaman = Date.now(); }, { passive: true, capture: true }); });
+  var parY = null;   // v88: parmagin (yatay kesik cizginin) yuksekligi; mumlarin sagindaki bos alanda da gecerli
   function secimGeldi(p) {
-    if (p && p.time && p.point && p.point.x >= 0) { secim = { t: p.time * 1000 }; secimZaman = Date.now(); }
-    else secim = null;
-    bilgiYaz();
+    var pt = p && p.point && p.point.x >= 0 && p.point.y >= 0 ? p.point : null;
+    if (pt && (pt.x !== parX || pt.y !== parY)) secimZaman = Date.now();   // veri guncellemesi de bu olayi atar: yer degismediyse sure uzamaz
+    parX = pt ? pt.x : null; parY = pt ? pt.y : null;
+    secim = pt && p.time ? { t: p.time * 1000 } : null;
+    parYaz(); bilgiYaz();
   }
-  function secimKaldir() { secim = null; try { if (grafik) grafik.clearCrosshairPosition(); } catch (e) {} bilgiYaz(); }
+  function parYaz() {   // cizginin hizasindaki fiyat, sagda kutuda
+    var el = $('gPar'), pH = grafik ? gEl.clientHeight - grafik.timeScale().height() : 0, f = parY != null && parY <= pH && mumS ? mumS.coordinateToPrice(parY) : null;
+    window.__parFiyat = f > 0 ? f : null;
+    if (!(f > 0)) { el.style.display = 'none'; return; }
+    el.textContent = tr(f, D); el.style.top = Math.round(Math.max(0, Math.min(pH - 20, parY - 10))) + 'px'; el.style.display = '';
+  }
+  function secimKaldir() { secim = null; parY = null; parYaz(); try { if (grafik) grafik.clearCrosshairPosition(); } catch (e) {} bilgiYaz(); }
   function aralikDegisti(r) {
     ustCiz();
     if (r && r.from < 12) eskiYukle();   // sola, en eski mumlara gelindi: oncekileri yukle
@@ -1457,7 +1469,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       }
       gSag.appendChild(fk);
     }
-    bilgiYaz();
+    parYaz(); bilgiYaz();
   }
   function bilgiYaz() {
     window.__secim = secim ? secim.t : null;
