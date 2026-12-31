@@ -74,6 +74,13 @@ button.birD.kap{opacity:.45}
 .bekD{flex:1;min-width:0;height:48px;border:1px solid var(--turuncu);border-radius:14px;background:#0f151c;color:var(--turuncu);font-size:15px;font-weight:700;font-family:inherit}.bekD.ac{background:#241a0c}.bekD:disabled{opacity:.5}
 .evet.bek{background:var(--turuncu);color:#0b0f14}
 .bekleSat:empty{display:none}
+.ekran{display:flex;flex-direction:column;flex:none;min-height:min-content}   /* V90: satis ekraninin ilk ekrani; Limit sat bunun altinda, kaydirinca */
+.lmt{flex:none;margin:6px 14px 22px;padding:12px;border-radius:14px;background:var(--kart);border:1px solid var(--cizgi);display:flex;flex-direction:column;gap:10px}
+.lmtB{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px}.lmtB span{font-size:12.5px;color:var(--soluk);text-align:right}.lmtB span.var{color:var(--turuncu)}
+.lmt .fKutu .adim{width:56px;font-size:24px}.lmt .fOrta input{font-size:19px;height:46px}
+.lmtO{font-size:13px;line-height:19px;color:var(--soluk);min-height:38px}.lmtO b{color:var(--yazi);font-weight:600}.lmtO b.ar{color:var(--yesil)}.lmtO b.ek{color:var(--kirmizi)}
+.lmtD{display:flex;gap:8px}.lmtD button{height:48px;border-radius:14px;font-size:15px;font-weight:700;font-family:inherit;min-width:0}
+#lmtKal{flex:1;border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}#lmtGit{flex:1.5;border:0;background:var(--turuncu);color:#0b0f14}#lmtGit:disabled,#lmtKal:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .sat:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .sat:active{opacity:.85}
 .perde{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;flex-direction:column;justify-content:flex-end;z-index:5}
@@ -335,6 +342,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V84 (kullanici 29.12): satis ekrani: sira / hacim fiyatin yaninda alt alta (al ekrani gibi); kartta 'Toplam X $ yatirim', altinda her kasanin yatirimi ve kari;
   //   grafikte Hedef yazisi fiyat kutusunun altina dusmez; 🎯 dugmesi genis; 'Satsan' 100 $ ustunde kurussuz.
   // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
+  // V90 (kullanici 31.12 11:06, bot V19.09): satis ekraninin EN ALTINDA 'Limit sat' (fiyat kutusu, −/+, Limiti kaldir); ilk ekran aynen, sayfa asagi kayar.
+  //   kar_COIN_sp<tam>e<hane>_kod = o fiyattan limit satis, kar_COIN_s0_kod = kaldir. Bot 'lm=1' vermezse bolum yok.
   // V89 (kullanici 31.12, bot V19.06): 'Hacim' artik son 1 SAATTE hacmi patlayanlar (5 dk hacmi olaganin >= 20 kati ve >= 50 bin $, 5 dk >= +%3,
   //   gun tepesinde): satirda '🔥28x · 21:41' (kat · saat), en yeni ustte. Botun 🔥 bildirimiyle ayni kural (o yalniz TR'dekiler).
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
@@ -462,7 +471,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     try { if (tg && tg.onEvent) { tg.onEvent('viewportChanged', function () { boyut(); }); tg.onEvent('activated', function () { geriGeldi('activated'); });
       if (LISTE) tg.onEvent('deactivated', function () { if (listeDurdur) listeDurdur(); }); } } catch (e) {}   // V17: liste kucultulunce durur
     boyut();
-    try { if (tg && AL && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}   // V21: kaydirirken ekran kapanmasin
+    try { if (tg && (AL || String(P.lm || '') === '1') && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}   // V21: kaydirirken ekran kapanmasin
     try { if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0b0f14'); if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0f14'); } } catch (e) {}
     geriDugmeKur(tg);   // V17
   };
@@ -876,6 +885,62 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (BK) { titret(); tgIle(function () { bekleGonder(false); }); } else onayAc('bekle');
     });
   })();
+  // ---- V90 Limit sat ----
+  var LMT = { f: 0, elle: false }, lmtSon = 0, lmtVar = !AL && !TRM && String(P.lm || '') === '1' && NONCE && BOT && M > 0 && Q > 0;
+  if (lmtVar) (function () {
+    var ek = document.createElement('div'), kap = document.createElement('section'), ilk = document.body.firstChild, son = document.querySelector('main'); ek.id = 'ekran'; ek.className = 'ekran';
+    document.body.insertBefore(ek, ilk); while (ek.nextSibling && ek.nextSibling !== son) ek.appendChild(ek.nextSibling); ek.appendChild(son);
+    kap.className = 'lmt'; kap.id = 'lmt'; kap.setAttribute('aria-label', 'Limit satış');
+    kap.innerHTML = '<div class="lmtB"><b>Limit sat</b><span id="lmtDur"></span></div>'
+      + '<div class="fKutu elle"><button type="button" class="adim" id="lmtEksi" aria-label="Fiyatı bir adım düşür">−</button><div class="fOrta"><input class="sayi" id="lmtGir" type="text" inputmode="decimal" autocomplete="off" aria-label="Satış fiyatı"></div><button type="button" class="adim" id="lmtArti" aria-label="Fiyatı bir adım artır">+</button></div>'
+      + '<div class="lmtO sayi" id="lmtOz"></div><div class="lmtD"><button type="button" id="lmtKal">Limiti kaldır</button><button type="button" id="lmtGit">Limit sat</button></div>';
+    ek.parentNode.insertBefore(kap, ek.nextSibling); document.body.style.overflowY = 'visible';
+    var g = $('lmtGir'), adim = function (k) { var x = LMT.f > 0 ? LMT.f : alis; if (!(x > 0)) return; LMT.elle = true; LMT.f = Math.max(TK, Math.round(x / TK + k) * TK); g.value = tr(LMT.f, D); titret(); lmtYaz(); };
+    $('lmtEksi').addEventListener('click', function () { adim(-1); }); $('lmtArti').addEventListener('click', function () { adim(1); });
+    g.addEventListener('input', function () { LMT.elle = true; LMT.f = fiyatOku(this.value); lmtYaz(); });
+    g.addEventListener('focus', function () { try { this.select(); } catch (e) {} setTimeout(function () { try { kap.scrollIntoView({ block: 'center' }); } catch (e) {} }, 350); });
+    g.addEventListener('blur', function () { if (LMT.f > 0) { LMT.f = Math.round(LMT.f / TK) * TK; this.value = tr(LMT.f, D); } lmtYaz(); });
+    $('lmtGit').addEventListener('click', function () { lmtYaz(); if (this.disabled) return; try { g.blur(); } catch (e) {} if (LMT.f <= alis * (1 + 1e-9)) onayAc('lsat'); else tgIle(function () { lmtGonder(LMT.f); }); });
+    $('lmtKal').addEventListener('click', function () { if (!this.disabled) tgIle(function () { lmtGonder(0); }); });
+  })();
+  function lmtYaz() {
+    if (!lmtVar || !$('lmt')) return;
+    var var_ = HT === 'senin' && H > 0, g = $('lmtGir'), f, dur, b, yazi = var_ ? 'Fiyatı değiştir' : 'Limit sat', kapali = true, o = '';
+    if (!LMT.elle) { f = H > 0 && HT !== 'iz' ? H : alis; if (f > 0 && Math.abs(f - LMT.f) > TK / 1000) { LMT.f = Math.round(f / TK) * TK; g.value = tr(LMT.f, D); } }
+    f = LMT.f; dur = var_ ? '🎯 ' + tr(H, D) + ' · bekliyor' : 'fiyatı sen belirle'; b = $('lmtDur'); if (b.textContent !== dur) { b.textContent = dur; b.className = var_ ? 'var' : ''; }
+    $('lmtKal').style.display = var_ ? '' : 'none';
+    if (Date.now() - lmtSon < 3000) yazi = 'Gönderildi ✓';
+    else if (!(f > 0)) yazi = 'Fiyat yaz';
+    else if (!(alis > 0)) yazi = 'Fiyat bekleniyor…';
+    else if (f > alis * 3) yazi = 'Fiyat çok yüksek';
+    else if (f < alis * 0.97) yazi = 'Fiyat çok düşük';
+    else if (var_ && Math.abs(f - H) < TK / 2) yazi = 'Bu fiyatta bekliyor';
+    else kapali = false;
+    $('lmtKal').disabled = Date.now() - lmtSon < 3000;
+    if (f > 0 && alis > 0 && f <= alis * 3) {
+      var k = (f - M) * Q - f * Q * 0.001 + (TQ ? (f - TM) * TQ - f * TQ * 0.001 : 0), top = M * Q + (TQ ? TM * TQ : 0), uz = (f / alis - 1) * 100;
+      o = 'Satılırsa <b class="' + (k >= 0 ? 'ar' : 'ek') + '">' + (k >= 0 ? '+' : '−') + tr(k, 2) + ' $ (' + yz(k / top * 100, 2) + ')</b><br>' + (f <= alis * (1 + 1e-9) ? 'Alıcı şu an ' + tr(alis, D) + ': <b>hemen satılır</b>' : 'Şu anki alıcıdan <b>' + yz(uz, 2) + '</b> yukarıda');
+    }
+    if ($('lmtOz').innerHTML !== o && lmtYaz.o !== o) { $('lmtOz').innerHTML = o; lmtYaz.o = o; }
+    b = $('lmtGit'); if (b.disabled !== kapali) b.disabled = kapali; if (b.textContent !== yazi) b.textContent = yazi;
+  }
+  function lmtGonder(f) {   // f = 0: limiti kaldir
+    if (Date.now() - lmtSon < 3000) return;
+    var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + (f > 0 ? 's' + limKod(f) : 's0') + '_' + NONCE, gitti = false;
+    window.__karLink = link;
+    try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
+    if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
+    if (!gitti) { hata('Limit satış gönderilemedi. Sohbete "sat ' + COIN.toLowerCase() + (f > 0 ? ' ' + tr(f, D) : ' iptal') + '" yaz.'); boyut(); return; }
+    lmtSon = karSon = Date.now(); titret('medium'); LMT.elle = false;
+    if (f > 0) { HT = 'senin'; H = f; EP = [f]; EMIR = '0/1'; EO = true; $('hedefEt').textContent = 'Fiyatına'; }
+    else { HT = 'hedef'; H = EO ? karHedef(SECK) : 0; EP = H > 0 ? [H] : []; EMIR = H > 0 ? '0/1' : ''; $('hedefEt').textContent = 'Hedefe'; }
+    EP_T0 = Date.now(); sonrakiTepe = 0; EDOLU = 0; hepsiDoluDendi = false;
+    pozSakla({ k: SECK, h: H > 0 ? H : '', ep: EP.join('_'), e: EMIR, et: EP_T0, eo: EO ? 1 : 0 });
+    hata(f > 0 ? '✅ Limit satış ' + tr(f, D) + ' bota gitti; sonuç sohbette.' : '✅ Limit kaldırılıyor; bot kendi kâr hedefine döner. Sonuç sohbette.', true);
+    setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('✅ Limit') === 0) { hh.style.display = 'none'; boyut(); } }, 8000);
+    karYaz(); lmtYaz(); boyut(); setTimeout(lmtYaz, 3050);
+  }
+  if (lmtVar) setInterval(lmtYaz, 500);
   var birDug = null;
   if (!AL && M > 0 && Q > 0) (function () {   // V80: [Maliyet +%1]
     var k = $('emir').parentNode; k.style.display = 'none';
@@ -884,7 +949,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     k.parentNode.insertBefore(birDug, k);
     birDug.addEventListener('click', function () {
       if (window.__kar && window.__kar.gizli) {
-        hata(HT === 'iz' ? 'Hedefe ulaşıldı, iz sürüyor: +%1 düğmesi şu an çalışmaz.' : HT === 'senin' ? 'Bu pozisyonda kendi satış fiyatın var: +%1 düğmesi çalışmaz.' : 'Satış emri kapalı: önce 🎯 Emir kapalı düğmesine basıp aç, sonra +%1\'e bas.'); boyut(); return;
+        hata(HT === 'iz' ? 'Hedefe ulaşıldı, iz sürüyor: +%1 düğmesi şu an çalışmaz.' : HT === 'senin' ? 'Kendi limit fiyatın var: +%1 için önce en alttan "Limiti kaldır"a bas.' : 'Satış emri kapalı: önce 🎯 Emir kapalı düğmesine basıp aç, sonra +%1\'e bas.'); boyut(); return;
       }
       bekIptal();
       if (SECK === 1) { karYaz(); hata('Hedef zaten net %1' + (karHedef(1) > 0 ? ': ' + tr(karHedef(1), D) : '') + '. Fiyat oraya gelince satılır.', true); boyut(); return; }
@@ -1584,7 +1649,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   }
   function boyut() {
     var tg = TG(), hh = (tg && tg.viewportStableHeight) || window.innerHeight;
-    if (hh > 200) { if (AL) { document.body.style.height = 'auto'; document.body.style.minHeight = hh + 'px'; } else document.body.style.height = hh + 'px'; }   // V21: al ekrani sayfa olarak kayar
+    if (hh > 200) { if (AL) { document.body.style.height = 'auto'; document.body.style.minHeight = hh + 'px'; } else if ($('ekran')) { document.body.style.height = 'auto'; $('ekran').style.height = hh + 'px'; } else document.body.style.height = hh + 'px'; }   // V21: al ekrani sayfa olarak kayar
     if (LISTE) return;   // V17: listede grafik yok
     ciz(true);
   }
@@ -1628,6 +1693,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       $('onayYazi').textContent = 'Fiyat (' + tr(alis, D) + ') yeni hedefin (' + tr(yh, D) + ') üstünde: emirler konunca hemen satılır. '
         + 'Tahmini sonuç: ' + (pnl2 >= 0 ? '+' : '−') + tr(pnl2, 2) + ' ' + PB;
       ev.className = 'evet'; ev.textContent = 'Evet, ' + karBicim(k) + ' yap';
+    } else if (tur === 'lsat') {   // V90
+      $('onayBaslik').textContent = COIN + ' hemen satılsın mı?';
+      $('onayYazi').textContent = 'Yazdığın fiyat (' + tr(LMT.f, D) + ') şu anki alıcının (' + tr(alis, D) + ') üstünde değil: emir beklemeden dolar. ' + tr(LMT.f, D) + ' altına satılmaz.';
+      ev.className = 'evet'; ev.textContent = 'Evet, sat';
     } else if (tur === 'bekle') {   // V69
       $('onayBaslik').textContent = COIN + ' beklemeye alınsın mı?';
       $('onayYazi').textContent = 'Bot satmaz: kâr hedefi, iz ve zarar stopu kapanır. Fiyat düşse de satmaz.' + (TQ && P.ta ? ' TR\'deki de beklemeye alınır.' : '');
@@ -1671,6 +1740,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (tur === 'kar') { karGonder(onayK); return; }
     if (tur === 'emir') { emirGonder(true); return; }   // V55
     if (tur === 'bekle') { bekleGonder(true); return; }   // V69
+    if (tur === 'lsat') { lmtGonder(LMT.f); return; }   // V90
     if (tur === 'limit') { limGonder(); return; }   // V21
     if (AL) {
       if (alGonder()) {
