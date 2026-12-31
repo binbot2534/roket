@@ -82,6 +82,7 @@ button.birD.kap{opacity:.45}
 .lmtD{display:flex;gap:8px}.lmtD button{height:48px;border-radius:14px;font-size:15px;font-weight:700;font-family:inherit;min-width:0}
 #tmpKal{flex:1;border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}#tmpGit{flex:1.5;border:0;background:#4c8dff;color:#fff}#tmpGit:disabled,#tmpKal:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .lmtB span.tVar{color:#7fb0ff}
+#kckDugme{display:block;flex:none;margin:6px 14px;height:46px;border:1px solid #2c3a4d;border-radius:14px;background:#0f151c;color:var(--yazi);font-size:15px;font-weight:700;font-family:inherit}
 #lmt{margin-bottom:0}#tmp{margin-top:12px}
 #lmtKal{flex:1;border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}#lmtGit{flex:1.5;border:0;background:var(--turuncu);color:#0b0f14}#lmtGit:disabled,#lmtKal:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .sat:disabled{background:#2a3442;color:#8793a2;font-size:13px}
@@ -906,6 +907,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<div class="fKutu elle"><button type="button" class="adim" id="lmtEksi" aria-label="Fiyatı bir adım düşür">−</button><div class="fOrta"><input class="sayi" id="lmtGir" type="text" inputmode="decimal" autocomplete="off" aria-label="Satış fiyatı"></div><button type="button" class="adim" id="lmtArti" aria-label="Fiyatı bir adım artır">+</button></div>'
       + '<div class="lmtO sayi" id="lmtOz"></div><div class="lmtD"><button type="button" id="lmtKal">Limiti kaldır</button><button type="button" id="lmtGit">Limit sat</button></div>';
     ek.parentNode.insertBefore(kap, ek.nextSibling); document.body.style.overflowY = 'visible';
+    var kc = document.createElement('button'); kc.type = 'button'; kc.id = 'kckDugme'; kc.textContent = '⧉ Küçük ekran'; kap.parentNode.insertBefore(kc, kap);   // V95
+    kc.addEventListener('click', function () { titret(); tgIle(kucukAc); });
     var g = $('lmtGir'), adim = function (k) { var x = LMT.f > 0 ? LMT.f : alis; if (!(x > 0)) return; LMT.elle = true; LMT.f = Math.max(TK, Math.round(x / TK + k) * TK); g.value = tr(LMT.f, D); titret(); lmtYaz(); };
     $('lmtEksi').addEventListener('click', function () { adim(-1); }); $('lmtArti').addEventListener('click', function () { adim(1); });
     g.addEventListener('input', function () { LMT.elle = true; LMT.f = fiyatOku(this.value); lmtYaz(); });
@@ -914,6 +917,19 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     $('lmtGit').addEventListener('click', function () { lmtYaz(); if (this.disabled) return; try { g.blur(); } catch (e) {} if (LMT.f <= alis * (1 + 1e-9)) onayAc('lsat'); else tgIle(function () { lmtGonder(LMT.f); }); });
     $('lmtKal').addEventListener('click', function () { if (!this.disabled) tgIle(function () { lmtGonder(0); }); });
   })();
+  // ---- V95 Küçük ekran (kullanici 31.12 16:24-17:11): Chrome'da kucuk.html; yalniz izlemelik (istek kodu ve bot adi GITMEZ), bilgiler # kisminda ----
+  function kucukAc() {
+    var iz = HT === 'iz', o = { s: SYM, c: COIN, d: D, m: M, q: Q }, tg = TG(), u, L = [], gitti = false;
+    if (TQ) { o.tq = TQ; o.tm = TM; }
+    if (iz && IZ > 0) { o.iz = IZ; } else if (EO && H > 0) o.h = H;
+    if (!iz && ST > 0) o.st = ST;
+    if (TMF > 0 && TMK) o.tf = TMF;
+    for (var k in o) L.push(k + '=' + encodeURIComponent(o[k]));
+    u = new URL('kucuk.html?v=1', location.href.split('#')[0]).href + '#' + L.join('&'); window.__kckLink = u;
+    try { if (tg && tg.openLink && tg.platform && tg.platform !== 'unknown') { tg.openLink(u, { try_browser: 'chrome' }); gitti = true; } } catch (e) {}
+    if (!gitti) { try { gitti = !!window.open(u, '_blank'); } catch (e) {} }
+    if (!gitti) { hata('Küçük ekran açılamadı. Ekranı kapatıp yeniden aç.'); boyut(); }
+  }
   function lmtYaz() {
     if (!lmtVar || !$('lmt')) return;
     var var_ = HT === 'senin' && H > 0, g = $('lmtGir'), f, dur, b, yazi = var_ ? 'Fiyatı değiştir' : 'Limit sat', kapali = true, o = '';

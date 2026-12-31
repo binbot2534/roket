@@ -1,109 +1,97 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Küçük ekran denemesi</title>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Küçük ekran</title>
 <style>
-body{margin:0;background:#0b0f14;color:#e8edf3;font:16px/1.45 system-ui,sans-serif;padding:18px 16px 40px;max-width:520px;margin:auto}
-h1{font-size:19px;margin:0 0 12px}
+body{background:#0b0f14;color:#e8edf3;font:16px/1.45 system-ui,sans-serif;padding:18px 16px 40px;max-width:520px;margin:0 auto}
 video{width:100%;aspect-ratio:1190/500;display:block;border-radius:14px;background:#121922}
-.sat{display:flex;gap:10px;margin:14px 0}
-input{flex:1;min-width:0;font:inherit;padding:12px;border-radius:10px;border:1px solid #1d2733;background:#121922;color:#e8edf3;text-transform:uppercase}
-button{font:inherit;font-weight:700;padding:13px 16px;border-radius:10px;border:0;background:#1d2733;color:#e8edf3}
-#ac{width:100%;background:#2ebd85;color:#06120d;font-size:18px;padding:16px}
-#ac:disabled{background:#1d2733;color:#6b7787}
-#d{margin-top:14px;padding:12px;border-radius:10px;background:#121922;color:#c3ccd7;min-height:24px;white-space:pre-line}
-.k{color:#9aa6b4;font-size:14px;margin-top:12px}
+button,.chr{display:block;box-sizing:border-box;width:100%;margin-top:16px;font:inherit;font-size:18px;font-weight:700;padding:17px;border-radius:12px;border:0;background:#2ebd85;color:#06120d;text-align:center;text-decoration:none}
+button:disabled{background:#1d2733;color:#8793a2}
+#d{margin-top:14px;color:#c3ccd7;white-space:pre-line}
 </style></head><body>
-<h1>Küçük ekran denemesi</h1>
 <video id="v" muted playsinline autoplay></video>
-<div class="sat"><input id="c" autocomplete="off" autocapitalize="characters" aria-label="Coin"><button id="g">Coini göster</button></div>
 <button id="ac" disabled>Yükleniyor…</button>
-<div id="d" role="status">Fiyat bekleniyor…</div>
-<div class="k">Fiyat ve grafik canlıdır. Maliyet, hedef, stop ve kâr yalnız örnektir. Buradan satış yapılamaz.</div>
+<div id="d" role="status"></div>
 <script>
 'use strict';
-var $ = function (i) { return document.getElementById(i); }, P = new URLSearchParams(location.search), v = $('v'), W = 1190, H = 500;
-var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d', {alpha: false});
-var coin = '', K = [], hane = 2, son = 0, orn = null, is = null, yaz = null, yontem = '';
-var A = {gizli: 0, t: 0, bos: 0, n: 0};   // arkada: basi, son vurus, en uzun durma, gelen fiyat
-// Ag ve saniye sayaci ayri iste: sayfa arkaya gidince zamanlayicilar yavaslamasin
-var ISCI = 'var s,ws,sn=0,d=0;' +
-  'function mum(a){return [+a[0],+a[1],+a[2],+a[3],+a[4],String(a[4])]}' +
-  'function al(){var b=s;return fetch("https://data-api.binance.vision/api/v3/klines?symbol="+b+"&interval=1m&limit=30").then(function(r){return r.json()}).then(function(j){if(b!==s)return;if(!Array.isArray(j)||!j.length)postMessage({t:"yok"});else{sn=Date.now();postMessage({t:"hep",k:j.map(mum),y:j.map(function(a){return a[1]+" "+a[4]})})}}).catch(function(){postMessage({t:"ag"})})}' +
-  'function bag(){d=Date.now();try{if(ws){ws.onmessage=ws.onclose=null;ws.close()}}catch(e){}var b=s;try{ws=new WebSocket("wss://data-stream.binance.vision/ws/"+b.toLowerCase()+"@kline_1m")}catch(e){return}' +
-  'ws.onmessage=function(e){var k=JSON.parse(e.data).k;if(!k||b!==s)return;sn=Date.now();postMessage({t:"mum",k:mum([k.t,k.o,k.h,k.l,k.c])})}}' +
-  'onmessage=function(e){s=e.data;sn=0;al();bag()};' +
-  'setInterval(function(){postMessage({t:"sn"});if(!s)return;var u=Date.now();if(u-sn>5000){al();if(u-d>10000)bag()}},1000);';
+// Canli satis ekranindaki "Küçük ekran" dugmesi acar (V95). Yalniz izlemelik: satis kodu yok. Bilgiler linkin # kisminda (sunucuya gitmez).
+// s c d = cift, coin, hane · m q = maliyet, adet (global) · tm tq = TR'nin $ maliyeti, adedi · h hedef, iz iz korumasi, st stop, tf devredeki tampon
+var P = {}; location.hash.slice(1).split('&').forEach(function (z) { var i = z.indexOf('='); if (i > 0) P[z.slice(0, i)] = decodeURIComponent(z.slice(i + 1)); });
+var $ = function (i) { return document.getElementById(i); }, N = function (k) { var a = parseFloat(P[k]); return isFinite(a) && a > 0 ? a : 0; }, v = $('v'), W = 1190, H = 500;
+var SYM = String(P.s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), coin = String(P.c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), hane = Math.max(0, Math.min(10, parseInt(P.d, 10) || 0));
+var M = N('m'), Q = N('q'), TM = N('tm'), TQ = TM ? N('tq') : 0, HD = N('h'), IZ = N('iz'), ST = N('st'), TF = N('tf'), VAR = !!(SYM && M && Q);
+var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d', {alpha: false}), K = [], alis = 0, veri = 0, yaz = null, calis = true;
+// Ag ve saniye sayaci ayri iste: sayfa arkaya gidince zamanlayicilar yavaslamasin. Akis 5 sn susarsa fiyat okumayla gelir.
+var ISCI = 'var s="",ws,sn=0,d=0,ac=0,b=0,k=null,g=0,yn=0,A="https://data-api.binance.vision/api/v3/";' +
+  'function mum(a){return [+a[0],+a[1],+a[2],+a[3],+a[4]]}' +
+  'function J(y){return fetch(A+y).then(function(r){if(!r.ok)throw 0;return r.json()})}' +
+  'function al(){Promise.all([J("klines?symbol="+s+"&interval=1m&limit=30"),J("ticker/bookTicker?symbol="+s)]).then(function(j){sn=Date.now();k=null;b=+j[1].bidPrice;postMessage({t:"hep",k:j[0].map(mum),b:b})}).catch(function(){})}' +
+  'function kes(){try{if(ws){ws.onmessage=null;ws.close()}}catch(e){}ws=null}' +
+  'function bag(){d=Date.now();kes();try{ws=new WebSocket("wss://data-stream.binance.vision/stream?streams="+s.toLowerCase()+"@kline_1m/"+s.toLowerCase()+"@bookTicker")}catch(e){return}' +
+  'ws.onmessage=function(e){var q=JSON.parse(e.data).data;if(!q)return;sn=Date.now();yn=1;if(q.k)k=mum([q.k.t,q.k.o,q.k.h,q.k.l,q.k.c]);else if(q.b)b=+q.b;if(sn-g>=250)yolla()}}' +
+  'function yolla(){g=Date.now();yn=0;postMessage({t:"an",k:k,b:b});k=null}' +
+  'onmessage=function(e){if(e.data.dur){ac=0;kes();return}s=e.data.s;ac=1;sn=0;al();bag()};' +
+  'setInterval(function(){if(!ac)return;if(yn)yolla();var u=Date.now();if(u-sn>5000){al();if(u-d>10000)bag()}},1000);';
 var w = new Worker(URL.createObjectURL(new Blob([ISCI], {type: 'text/javascript'})));
 
-function F(p) { return p.toFixed(hane).replace('.', ',').replace(/\B(?=(\d{3})+(?=,))/g, '.'); }
-function I(n, o) { return (n < 0 ? '−' : '+') + (o || '') + Math.abs(n).toFixed(2).replace('.', ','); }
+function F(p) { return p.toFixed(hane).replace('.', ',').replace(/^\d+/, function (a) { return a.replace(/\B(?=(\d{3})+$)/g, '.'); }); }
+function I(n, o) { return (n < 0 ? '−' : '+') + (o || '') + Math.abs(n).toFixed(2).replace('.', ',').replace(/^\d+/, function (a) { return a.replace(/\B(?=(\d{3})+$)/g, '.'); }); }
 function yazi(t, px, py, boy, renk, enc, kal) {
   do { x.font = (kal || 700) + ' ' + boy + 'px system-ui,Roboto,sans-serif'; boy -= 2; } while (enc && boy > 24 && x.measureText(t).width > enc);
   x.fillStyle = renk; x.fillText(t, px, py); return x.measureText(t).width;
 }
+function kz(b) {   // canli ekranla ayni hesap: en iyi alistan satilsa, satis komisyonu dahil, iki kasa toplami
+  var p = (b - M) * Q - b * Q * .001 + (TQ ? (b - TM) * TQ - b * TQ * .001 : 0); return [p, p / (M * Q + TM * TQ) * 100];
+}
 function ciz() {
   x.fillStyle = '#121922'; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  var L = 34, en = 560;
-  if (!K.length) { yazi(coin || '…', L, 90, 64, '#e8edf3', en); yazi('Fiyat bekleniyor', L, 190, 48, '#9aa6b4', en, 400); return; }
-  var p = son, m = orn.m, k = p / m - 1, renk = k < 0 ? '#f6465d' : '#2ebd85', g;
-  g = yazi(coin, L, 88, 64, '#e8edf3', 330); yazi(new Date().toLocaleTimeString('tr-TR'), L + g + 22, 88, 36, '#9aa6b4', en - g - 22, 400);
-  yazi(F(p), L, 218, 124, '#ffffff', en);
-  yazi(I(k * 100, '%') + '   ' + I(orn.q * (p - m)) + ' $', L, 316, 68, renk, en);
-  yazi('Hedef', L, 396, 40, '#9aa6b4', 0, 400); yazi(F(orn.h), L + 130, 396, 46, '#2ebd85', en - 130);
-  yazi('Stop', L, 458, 40, '#9aa6b4', 0, 400); yazi(F(orn.s), L + 130, 458, 46, '#f6465d', en - 130);
+  var L = 34, en = 560, eski = veri && Date.now() - veri > 15000, S = '#6b7787';
+  if (!K.length || !(alis > 0)) { yazi(coin || 'Küçük ekran', L, 90, 64, '#e8edf3', en); yazi(VAR ? 'Fiyat bekleniyor…' : 'Canlıdan aç', L, 190, 48, '#9aa6b4', en, 400); return; }
+  var k = kz(alis), renk = eski ? S : k[0] < 0 ? '#f6465d' : '#2ebd85', g;
+  g = yazi(coin, L, 88, 64, '#e8edf3', 330); yazi(eski ? 'bağlantı yok' : new Date().toLocaleTimeString('tr-TR'), L + g + 22, 88, 36, eski ? '#f0a040' : '#9aa6b4', en - g - 22, 400);
+  yazi(F(alis), L, 218, 124, eski ? S : '#ffffff', en);
+  yazi(I(k[1], '%') + '   ' + I(k[0]) + ' $', L, 316, 68, renk, en);
+  var ust = IZ ? ['İz', IZ, '#f0a040'] : HD ? ['Hedef', HD, '#2ebd85'] : ['Hedef yok', 0], alt = TF && TF > ST ? ['Tampon', TF, '#7fb0ff'] : ST ? ['Stop', ST, '#f6465d'] : IZ ? null : ['Stop yok', 0];
+  [ust, alt].forEach(function (z, i) { if (!z) return; var y = i ? 458 : 396; yazi(z[0], L, y, 40, '#9aa6b4', 0, 400); if (z[1]) yazi(F(z[1]), L + 176, y, 46, z[2], en - 176); });
   // grafik: son 24 dakika
-  var X0 = 630, X1 = W - 24, Y0 = 34, Y1 = H - 34, M = K.slice(-24), en1 = (X1 - X0) / 24, a = Infinity, u = -Infinity;
-  M.forEach(function (q) { a = Math.min(a, q[3]); u = Math.max(u, q[2]); });
-  var pay = (u - a || u * .001), Y; 
-  [m, orn.h, orn.s].forEach(function (z) { if (z > u && z - u < pay * .6) u = z; if (z < a && a - z < pay * .6) a = z; });   // yakinsa cizgi de gorunsun
+  var X0 = 630, X1 = W - 24, Y0 = 34, Y1 = H - 34, G = K.slice(-24), en1 = (X1 - X0) / 24, a = Infinity, u = -Infinity, Y;
+  G.forEach(function (q) { a = Math.min(a, q[3]); u = Math.max(u, q[2]); });
+  var C = [[M, '#dfe6ee']]; if (ust[1]) C.push([ust[1], ust[2]]); if (alt && alt[1]) C.push([alt[1], alt[2]]);
+  var pay = u - a || u * .001; C.forEach(function (z) { if (z[0] > u && z[0] - u < pay * .6) u = z[0]; if (z[0] < a && a - z[0] < pay * .6) a = z[0]; });   // yakinsa cizgi de gorunsun
   pay = (u - a || u * .001) * .06; u += pay; a -= pay; Y = function (z) { return Y1 - (z - a) / (u - a) * (Y1 - Y0); };
-  M.forEach(function (q, i) {
-    var o = X0 + (24 - M.length + i) * en1 + en1 / 2, r = q[4] >= q[1] ? '#2ebd85' : '#f6465d', t = Y(Math.max(q[1], q[4])), b = Y(Math.min(q[1], q[4]));
-    x.fillStyle = r; x.fillRect(o - 2, Y(q[2]), 4, Math.max(2, Y(q[3]) - Y(q[2]))); x.fillRect(o - en1 * .37, t, en1 * .74, Math.max(4, b - t));
+  G.forEach(function (q, i) {
+    var o = X0 + (24 - G.length + i) * en1 + en1 / 2, t = Y(Math.max(q[1], q[4])), b = Y(Math.min(q[1], q[4]));
+    x.fillStyle = q[4] >= q[1] ? '#2ebd85' : '#f6465d'; x.fillRect(o - 2, Y(q[2]), 4, Math.max(2, Y(q[3]) - Y(q[2]))); x.fillRect(o - en1 * .37, t, en1 * .74, Math.max(4, b - t));
   });
-  [[m, '#dfe6ee'], [orn.h, '#2ebd85'], [orn.s, '#f6465d']].forEach(function (z) {
-    if (z[0] < a || z[0] > u) return; x.strokeStyle = z[1]; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(X0, Y(z[0])); x.lineTo(X1, Y(z[0])); x.stroke(); x.setLineDash([]);
-  });
+  C.forEach(function (z) { if (z[0] < a || z[0] > u) return; x.strokeStyle = z[1]; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(X0, Y(z[0])); x.lineTo(X1, Y(z[0])); x.stroke(); x.setLineDash([]); });
 }
 function goster() {
   ciz();
   if (yaz && yaz.desiredSize > 0) { var f = new VideoFrame(cv, {timestamp: Math.round(performance.now() * 1000)}); yaz.write(f).catch(function () { f.close(); }); }
 }
-function hazirla() {
-  var st;
-  if (window.MediaStreamTrackGenerator && window.VideoFrame && P.get('y') !== 'c') { var t = new MediaStreamTrackGenerator({kind: 'video'}); yaz = t.writable.getWriter(); st = new MediaStream([t]); yontem = 'A'; }
-  else { st = cv.captureStream(); yontem = 'B'; }
-  goster(); v.srcObject = st; v.play().catch(function () {});
-}
-function sec(c) {
-  c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/USDT$/, '') || 'BTC';
-  coin = c; K = []; orn = null; $('c').value = c; $('d').textContent = 'Fiyat bekleniyor…'; w.postMessage(c + 'USDT'); goster();
-}
-function vurus() { var u = Date.now(); if (A.gizli) A.bos = Math.max(A.bos, u - A.t); A.t = u; }
 w.onmessage = function (e) {
-  var o = e.data; vurus();
-  if (o.t === 'hep') {
-    hane = Math.max.apply(null, o.y.join(' ').split(' ').map(function (q) { return (q.replace(/0+$/, '').split('.')[1] || '').length; }).concat(2)); K = o.k; son = K[K.length - 1][4]; if (A.gizli) A.n++;
-    if (!orn) { var m = son * .985; orn = {m: m, h: m * 1.03, s: m * .96, q: 2500 / m}; $('d').textContent = 'Hazır. Yeşil düğmeye bas, sonra Claude\'a ya da başka uygulamaya geç.'; }
-  } else if (o.t === 'mum') {
-    var z = K[K.length - 1]; if (!z) return; if (o.k[0] === z[0]) K[K.length - 1] = o.k; else if (o.k[0] > z[0]) { K.push(o.k); K = K.slice(-30); }
-    son = o.k[4]; if (A.gizli) A.n++;
-  } else if (o.t === 'yok') { $('d').textContent = coin + '/USDT Binance\'te bulunamadı.'; }
-  else if (o.t === 'ag' && !K.length) { $('d').textContent = 'Binance\'e bağlanılamadı, yeniden deneniyor…'; }
+  var o = e.data; veri = Date.now(); if (o.b > 0) alis = o.b;
+  if (o.t === 'hep') K = o.k;
+  else if (o.k) { var z = K[K.length - 1]; if (z) { if (o.k[0] === z[0]) K[K.length - 1] = o.k; else if (o.k[0] > z[0]) { K.push(o.k); K = K.slice(-30); } } }
   goster();
 };
-function dugme() { var a = $('ac'), va = !!document.pictureInPictureEnabled; a.disabled = !va; a.textContent = va ? 'Küçük ekranı aç' : 'Bu tarayıcıda küçük ekran yok'; if (!va) $('d').textContent = 'Bu sayfayı Chrome\'da aç: sağ üstteki ⋮ menüsünden "Chrome\'da aç" ya da adresi Chrome\'a yapıştır.'; }
-$('ac').onclick = function () {
-  Promise.resolve(v.play()).then(function () { return v.requestPictureInPicture(); }).then(function (p) { $('d').textContent = 'Küçük ekran açıldı. Şimdi başka uygulamaya geç, 1-2 dakika sonra buraya dön.'; })
+var st;
+if (window.MediaStreamTrackGenerator && window.VideoFrame) { var iz_ = new MediaStreamTrackGenerator({kind: 'video'}); yaz = iz_.writable.getWriter(); st = new MediaStream([iz_]); } else st = cv.captureStream();
+goster(); v.srcObject = st; v.play().catch(function () {}); setInterval(goster, 1000);
+function kucukte() { return document.pictureInPictureElement === v; }
+function ag() {   // arkada ve kucuk ekran kapaliysa (eski sekmeler) internet kullanmasin
+  var g = VAR && (!document.hidden || kucukte()); if (g === calis) return; calis = g; w.postMessage(g ? {s: SYM} : {dur: 1});
+}
+calis = false; ag();
+if (!VAR) { $('ac').style.display = 'none'; $('d').textContent = 'Bu sayfa canlı satış ekranındaki "Küçük ekran" düğmesiyle açılır.'; }
+else if (!document.pictureInPictureEnabled) {   // Telegram'in ici: Chrome'a gecir
+  var l = document.createElement('a'); l.className = 'chr'; l.id = 'chr'; l.textContent = 'Chrome\'da aç'; l.href = 'intent://' + location.host + location.pathname + location.search + location.hash + '#Intent;scheme=https;package=com.android.chrome;end';
+  $('ac').parentNode.replaceChild(l, $('ac')); $('d').textContent = 'Küçük ekran burada çalışmaz, Chrome gerekiyor.';
+} else { $('ac').disabled = false; $('ac').textContent = 'Küçük ekranı aç'; }
+if ($('ac')) $('ac').onclick = function () {
+  Promise.resolve(v.play()).then(function () { return v.requestPictureInPicture(); }).then(function () { $('d').textContent = 'Açıldı. İstediğin uygulamaya geçebilirsin; Chrome arkada açık kalsın.\nEk alım yaparsan ya da hedefi, stopu değiştirirsen canlıdan yeniden aç.'; })
     .catch(function (e) { $('d').textContent = 'Küçük ekran açılamadı: ' + e.name + '\n' + e.message; });
 };
-v.addEventListener('pause', function () { if (document.pictureInPictureElement === v) v.play().catch(function () {}); });
-document.addEventListener('visibilitychange', function () {
-  var u = Date.now();
-  if (document.hidden) { A = {gizli: u, t: u, bos: 0, n: 0}; return; }
-  if (!A.gizli) return; vurus(); var s = Math.round((u - A.gizli) / 1000), b = A.bos / 1000; A.gizli = 0;
-  if (s >= 5) $('d').textContent = 'Arkada geçen süre: ' + s + ' sn\nGelen fiyat: ' + A.n + ' kez\nEn uzun duraklama: ' + b.toFixed(1).replace('.', ',') + ' sn\n' + (b < 4 ? '✅ Arkada akmaya devam etti.' : '⚠️ Telefon sayfayı bir süre durdurdu.') + ' (' + yontem + ')';
-});
-$('g').onclick = function () { sec($('c').value); }; $('c').onkeydown = function (e) { if (e.key === 'Enter') { sec(this.value); this.blur(); } };
-hazirla(); dugme(); sec(P.get('c') || 'AMP');
+v.addEventListener('pause', function () { if (kucukte()) v.play().catch(function () {}); });
+v.addEventListener('enterpictureinpicture', ag); v.addEventListener('leavepictureinpicture', function () { setTimeout(ag, 300); $('d').textContent = ''; });
+document.addEventListener('visibilitychange', function () { setTimeout(ag, 1500); });
 </script></body></html>
