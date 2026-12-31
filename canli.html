@@ -347,6 +347,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
   // V90 (kullanici 31.12 11:06, bot V19.09): satis ekraninin EN ALTINDA 'Limit sat' (fiyat kutusu, −/+, Limiti kaldir); ilk ekran aynen, sayfa asagi kayar.
   //   kar_COIN_sp<tam>e<hane>_kod = o fiyattan limit satis, kar_COIN_s0_kod = kaldir. Bot 'lm=1' vermezse bolum yok.
+  // V94 (kullanici 31.12 14:16-14:23): arka arkaya acilista dugmeler gri kaliyordu ('5 dk' verisi istek kotasinda bekliyordu): 5 dk verisi sirada one
+  //   alindi, son veriler telefonda (localStorage, 10 dk gecerli) saklanir, yeniden acilista bastan istenmez.
   // V93 (kullanici 31.12 13:26, bot V19.11): satis ekraninda Limit sat'in altinda 'Tampon'; grafikte mavi cizgi.
   // V92 (kullanici 31.12 13:01): 'İğne' yalniz igneden sonra DUSENLERI gosterir (ignesini asip gidenler yok); satirda '📌10:01 · −%9,7' (igne ucundan).
   // V91 (kullanici 31.12 11:59, bot V19.10): 'Hacim' dugmesi kalkti, yerine 'İğne': son 6 saatte yukari igne atanlar, satirda '📌10:47 · 380K' (dakika · o
@@ -2233,6 +2235,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function oku(k) { try { return JSON.parse(localStorage.getItem(k) || sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function yaz(k, v) { var j = JSON.stringify(v); try { localStorage.setItem(k, j); } catch (e) {} try { sessionStorage.setItem(k, j); } catch (e) {} }
     function gunMs() { return Math.floor(Date.now() / 86400000) * 86400000; }
+    // V94: Telegram'da sayfa kapaninca sessionStorage silinir; son veriler localStorage'a da yazilir. Okurken t'si yeni olan alinir
+    function ikiYaz(k, o) { var j; try { j = JSON.stringify(o); } catch (e) { return; } ['sessionStorage', 'localStorage'].forEach(function (D) { try { window[D].setItem(k, j); } catch (e) {} }); }
+    function ikiOku(k) { var y = null; ['sessionStorage', 'localStorage'].forEach(function (D) { try { var a = JSON.parse(window[D].getItem(k) || 'null'); if (a && +a.t <= Date.now() + 60000 && (!y || a.t > y.t)) y = a; } catch (e) {} }); return y; }
 
     // ---- veri ----
     var EV = null, evrenZaman = 0;   // SYM -> {c: coin, tk: fiyat adimi, d: ondalik}
@@ -2631,7 +2636,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (!L.length) { tekrar(3000); return; }
       for (var i = 0; i < L.length; i += 100) G.push(L.slice(i, i + 100));
       Promise.all(G.map(function (g) {
-        return sirayla('/api/v3/ticker?windowSize=5m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(g)), 8000).then(function (j) {
+        return sirayla('/api/v3/ticker?windowSize=5m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(g)), 8000, L.length > 100 ? 1 : 0).then(function (j) {
           var z = Date.now(); g.forEach(function (s) { S5[s] = { o: 0, t: z }; });
           (Array.isArray(j) ? j : [j]).forEach(function (r) { if (r && +r.openPrice > 0) S5[r.symbol] = { o: +r.openPrice, t: z }; });
           lciz();
@@ -2809,10 +2814,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // ---- V54: 🚨 Geliyor seridi ----
     var GLO = {}, GLA = [], GL = [], GLK = {}, GLB = {}, GLH = {}, glKac = 0, glDok = 0, glCiz = '', GL_ANA = 'canli_gelen' + LSK;   // GLA = dakikalik fiyat goruntuleri {t, f}; GL = serittekiler; GLO[s] = {t, bas, tp, e, b}: 2 dk onay bekleyen
     if (!TRM) try {
-      var gk = JSON.parse(sessionStorage.getItem(GL_ANA) || '{}');   // al ekranina gidip donunce kaybolmasin
+      var gk = ikiOku(GL_ANA) || {}; if (gk.gun !== GUN) gk = {};   // al ekranina gidip donunce kaybolmasin
       GLA = Array.isArray(gk.a) ? gk.a : []; GL = (Array.isArray(gk.g) ? gk.g : []).filter(function (x) { return !x.pat; }); GLK = gk.k || {}; GLO = gk.o || {};
     } catch (e) { GLA = []; GL = []; GLK = {}; GLO = {}; }
-    function glSakla() { try { sessionStorage.setItem(GL_ANA, JSON.stringify({ a: GLA, g: GL, k: GLK, o: GLO })); } catch (e) {} }
+    function glSakla() { ikiYaz(GL_ANA, { t: Date.now(), gun: GUN, a: GLA, g: GL, k: GLK, o: GLO }); }
     function glSira(s) { for (var i = 0; i < TUM.length; i++) if (TUM[i][0] === s) return i + 1; return 0; }
     function glEskiSira(s, f) {   // 10 dk once kacinci siradaydi
       if (!f || !(f[s] > 0) || !(AC[s] > 0)) return 0;
@@ -2913,7 +2918,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       for (var i = 0; i < L.length; i += 100) G.push(L.slice(i, i + 100));
       Promise.all(G.map(function (g) {
         return sirayla('/api/v3/ticker?windowSize=10m&type=MINI&symbols=' + encodeURIComponent(JSON.stringify(g)), 8000, 2).then(function (j) { j.forEach(function (r) { if (+r.openPrice > 0) f[r.symbol] = +r.openPrice; }); });
-      })).then(function () { GLA = [{ t: t, f: f }].concat(GLA.filter(function (x) { return x.t > t; })); }, function () {});
+      })).then(function () { GLA = [{ t: t, f: f }].concat(GLA.filter(function (x) { return x.t > t; })); glSakla(); }, function () {});
     }
     function basla() { dongu++; duraklat = false; var id = dongu; setTimeout(function () { glIsin(id); }, 2500); saatAl(); fiyatCek(id); hacimCek(id); btcSaat(id); dk15Cek(id); bhIlk(id); genisCek(id); simsekCek(id); igCek(id); p5Cek(id); setTimeout(function () { renkCek(id); }, 3000); }
     setInterval(saatAl, 1800000);   // V42: Binance saati 30 dk'da bir
@@ -2939,10 +2944,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // V59: coin ekranina gidip donunce taramalar bastan yapilmasin (her degerin kendi zamani var; eskiyen yine yenilenir)
     var ANLIK = 'canli_anlik' + LSK;
     function p5Kucult() { var L = SUZ.f ? Object.keys(EV || {}) : izlenen(); return P5.map(function (x) { var m = {}; L.forEach(function (s) { if (x.m[s]) m[s] = x.m[s]; }); return { t: x.t, m: m }; }); }   // yalniz ekrandakiler
-    function anlikYaz() { try { sessionStorage.setItem(ANLIK, JSON.stringify({ g: GUN, t: Date.now(), d: [TH, HC, THT, THZ, BH, W15, V15, H24, H24T, HYN, GM, GT], z: [GENT, GENTD, GENB, durT], q: SUZ.d ? [IG, IGT, IGV, 92] : null, p: [p5Kucult(), S5] })); } catch (e) {} }
+    function anlikYaz() { if (!TUM.length || !(sonFiyat > 0)) return; try { ikiYaz(ANLIK, { v: 94, g: GUN, t: Date.now(), d: [TH, HC, THT, THZ, BH, W15, V15, H24, H24T, HYN, GM, GT], z: [GENT, GENTD, GENB, duraklat ? durT : Date.now()], q: SUZ.d ? [IG, IGT, IGV, 92] : null, p: [p5Kucult(), S5] }); } catch (e) {} }
     (function () {
-      var a = null; try { a = JSON.parse(sessionStorage.getItem(ANLIK) || 'null'); } catch (e) {}
-      if (!a || a.g !== GUN || !(Date.now() - a.t < 600000) || !a.d || a.d.length !== 12) return;
+      var a = ikiOku(ANLIK);
+      if (!a || a.v !== 94 || a.g !== GUN || !(Date.now() - a.t < 600000) || !a.d || a.d.length !== 12) return;
       TH = a.d[0]; HC = a.d[1]; THT = a.d[2]; THZ = a.d[3]; BH = a.d[4]; W15 = a.d[5]; V15 = a.d[6]; H24 = a.d[7]; H24T = a.d[8]; HYN = a.d[9]; GM = a.d[10]; GT = a.d[11];
       GENT = a.z[0]; GENTD = a.z[1]; GENB = a.z[2]; durT = a.z[3];
       if (a.q && a.q[3] === 92) { IG = a.q[0]; IGT = a.q[1]; IGV = a.q[2]; }
@@ -2950,7 +2955,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     })();
     listeTazele = function () { if (duraklat || Date.now() - sonFiyat > 2500) basla(); };
     listeDurdur = durdur;
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') durdur(); else listeTazele(); });
+    setInterval(function () { if (!duraklat && Date.now() - sonFiyat < 5000) anlikYaz(); }, 10000);   // V94
+    window.addEventListener('pagehide', function () { if (!duraklat) anlikYaz(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (!duraklat) anlikYaz(); durdur(); } else listeTazele(); });
     setInterval(function () {
       var acik = Date.now() - sonFiyat < 5000;
       $('lsBag').className = 'canli ' + (acik ? 'acik' : 'kapali');
