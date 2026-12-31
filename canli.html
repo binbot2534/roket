@@ -80,6 +80,9 @@ button.birD.kap{opacity:.45}
 .lmt .fKutu .adim{width:56px;font-size:24px}.lmt .fOrta input{font-size:19px;height:46px}
 .lmtO{font-size:13px;line-height:19px;color:var(--soluk);min-height:38px}.lmtO b{color:var(--yazi);font-weight:600}.lmtO b.ar{color:var(--yesil)}.lmtO b.ek{color:var(--kirmizi)}
 .lmtD{display:flex;gap:8px}.lmtD button{height:48px;border-radius:14px;font-size:15px;font-weight:700;font-family:inherit;min-width:0}
+#tmpKal{flex:1;border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}#tmpGit{flex:1.5;border:0;background:#4c8dff;color:#fff}#tmpGit:disabled,#tmpKal:disabled{background:#2a3442;color:#8793a2;font-size:13px}
+.lmtB span.tVar{color:#7fb0ff}
+#lmt{margin-bottom:0}#tmp{margin-top:12px}
 #lmtKal{flex:1;border:1px solid #2c3a4d;background:#0f151c;color:var(--yazi)}#lmtGit{flex:1.5;border:0;background:var(--turuncu);color:#0b0f14}#lmtGit:disabled,#lmtKal:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .sat:disabled{background:#2a3442;color:#8793a2;font-size:13px}
 .sat:active{opacity:.85}
@@ -344,6 +347,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V83 (kullanici 28.12, bot V17.16): mor isik: 5 dk hacminin %60'i tek dakikada toplandiysa yanmaz.
   // V90 (kullanici 31.12 11:06, bot V19.09): satis ekraninin EN ALTINDA 'Limit sat' (fiyat kutusu, −/+, Limiti kaldir); ilk ekran aynen, sayfa asagi kayar.
   //   kar_COIN_sp<tam>e<hane>_kod = o fiyattan limit satis, kar_COIN_s0_kod = kaldir. Bot 'lm=1' vermezse bolum yok.
+  // V93 (kullanici 31.12 13:26, bot V19.11): satis ekraninda Limit sat'in altinda 'Tampon'; grafikte mavi cizgi.
   // V92 (kullanici 31.12 13:01): 'İğne' yalniz igneden sonra DUSENLERI gosterir (ignesini asip gidenler yok); satirda '📌10:01 · −%9,7' (igne ucundan).
   // V91 (kullanici 31.12 11:59, bot V19.10): 'Hacim' dugmesi kalkti, yerine 'İğne': son 6 saatte yukari igne atanlar, satirda '📌10:47 · 380K' (dakika · o
   //   dakikanin hacmi), en yeni ustte. Asagidaki V89 / V82 notlari gecmis.
@@ -544,6 +548,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var BS = String(P.bs || '') === '1';   // V56
   var BK = P.bk === undefined || P.bk === '' ? null : String(P.bk) === '1', bekDug = null;   // V69: null = bot bilmiyor (dugme yok)
   var HT = String(P.ht || 'hedef');
+  var TMF = sayiAl('tmf') > 0 ? sayiAl('tmf') : 0, TMK = String(P.tmk || '') === '1';   // V93: tampon fiyati, devrede mi
   var EMIR = String(P.e || '').replace(/[^0-9/]/g, '');
   // V11: hedef emir fiyatlari (bot verir); dolumlar fiyat hareketinden: fiyat emrin USTUNDE islem gorduyse o emir dolmustur
   var EP = String(P.ep || '').split('_').map(parseFloat).filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
@@ -776,6 +781,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function pozSakla(o) {   // V63: listeye donup yeniden girince ekran eski kari gostermesin (botun yeni adresi gelene kadar)
     if (!LISTE_DONUS || AL) return;
     if (BK !== null) { o.bk = BK ? 1 : 0; o.bs = BS ? 1 : ''; o.st = ST > 0 ? ST : ''; o.ht = HT === 'hedef' ? '' : HT; o.iz = IZ > 0 ? IZ : ''; }   // V69
+    if (P.tmp) { o.tmf = TMF > 0 ? TMF : ''; o.tmk = TMK ? 1 : ''; }   // V93
     var a = pzdOku(); o.z = Date.now(); Object.keys(a).forEach(function (k) { if (o.z - a[k].z > 86400000) delete a[k]; }); a[SYM] = o;
     ['localStorage', 'sessionStorage'].forEach(function (D) { try { window[D].setItem('canli_pzd' + LSK, JSON.stringify(a)); } catch (e) {} });
   }
@@ -800,7 +806,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
     if (!gitti) { hata('İstek gönderilemedi. Sohbete "' + (ac ? 'bekle ' : '') + COIN.toLowerCase() + '" yaz.'); boyut(); return; }
     karSon = Date.now();
-    if (ac) { BK = true; BS = true; ST = 0; EO = false; emirKapaliGoster(); pozSakla({ k: SECK, h: '', ep: '', e: '', eo: 0 }); karYaz(); istek(); }
+    if (ac) { BK = true; BS = true; ST = 0; EO = false; TMF = 0; TMK = false; emirKapaliGoster(); pozSakla({ k: SECK, h: '', ep: '', e: '', eo: 0 }); karYaz(); istek(); }
     else { bekDug.disabled = true; bekDug.textContent = 'İstendi…'; }
     hata(ac ? '⏸️ Bekle bota gitti: bot satmaz. Stop ya da hedef koymak istersen düğmeleri sohbette.' : '↩️ Normal takibe dönüş bota gitti; sonuç sohbette.', true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && /^(⏸|↩)/.test(hh.textContent)) { hh.style.display = 'none'; boyut(); } }, 8000);
@@ -944,6 +950,60 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     karYaz(); lmtYaz(); boyut(); setTimeout(lmtYaz, 3050);
   }
   if (lmtVar) setInterval(lmtYaz, 500);
+  // ---- V93 Tampon (kullanici 31.12 13:22-13:26, bot V19.11): Limit sat'in altinda; fiyat bu rakama inerse stop gibi satilir, basinca asla satmaz ----
+  //   kar_COIN_tp<tam>e<hane>_kod = koy, kar_COIN_t0_kod = kaldir. Bot tmp=1 vermezse bolum yok. tmf = tampon fiyati, tmk = devrede mi.
+  var TMP = { f: 0, elle: false, son: 0, var: lmtVar && String(P.tmp || '') === '1' };
+  if (TMP.var) (function () {
+    var kap = document.createElement('section'); kap.className = 'lmt'; kap.id = 'tmp'; kap.setAttribute('aria-label', 'Tampon');
+    kap.innerHTML = '<div class="lmtB"><b>Tampon</b><span id="tmpDur"></span></div>'
+      + '<div class="fKutu elle"><button type="button" class="adim" id="tmpEksi" aria-label="Tamponu bir adım düşür">−</button><div class="fOrta"><input class="sayi" id="tmpGir" type="text" inputmode="decimal" autocomplete="off" aria-label="Tampon fiyatı"></div><button type="button" class="adim" id="tmpArti" aria-label="Tamponu bir adım artır">+</button></div>'
+      + '<div class="lmtO sayi" id="tmpOz"></div><div class="lmtD"><button type="button" id="tmpKal">Tamponu kaldır</button><button type="button" id="tmpGit">Tampon koy</button></div>';
+    $('lmt').parentNode.insertBefore(kap, $('lmt').nextSibling);
+    var g = $('tmpGir'), adim = function (k) { if (!(TMP.f > 0)) return; TMP.elle = true; TMP.f = Math.max(TK, Math.round(TMP.f / TK + k) * TK); g.value = tr(TMP.f, D); titret(); tmpYaz(); };
+    $('tmpEksi').addEventListener('click', function () { adim(-1); }); $('tmpArti').addEventListener('click', function () { adim(1); });
+    g.addEventListener('input', function () { TMP.elle = true; TMP.f = fiyatOku(this.value); tmpYaz(); });
+    g.addEventListener('focus', function () { try { this.select(); } catch (e) {} setTimeout(function () { try { kap.scrollIntoView({ block: 'center' }); } catch (e) {} }, 350); });
+    g.addEventListener('blur', function () { if (TMP.f > 0) { TMP.f = Math.round(TMP.f / TK) * TK; this.value = tr(TMP.f, D); } tmpYaz(); });
+    $('tmpGit').addEventListener('click', function () { tmpYaz(); if (this.disabled) return; try { g.blur(); } catch (e) {} tgIle(function () { tmpGonder(TMP.f); }); });
+    $('tmpKal').addEventListener('click', function () { if (!this.disabled) tgIle(function () { tmpGonder(0); }); });
+    setInterval(tmpYaz, 500);
+  })();
+  function tmpYaz() {
+    if (!$('tmp')) return;
+    if (TMF > 0 && !TMK && alis > TMF) TMK = true;
+    var f, g = $('tmpGir'), kapali = true, o = '', yazi = TMF > 0 ? 'Rakamı değiştir' : 'Tampon koy', b = $('tmpDur'), bekle = Date.now() - TMP.son < 3000;
+    var dur = TMF > 0 ? '🛟 ' + tr(TMF, D) + (TMK ? ' · devrede' : ' · üstüne çıkınca') : 'buraya inerse satar'; if (b.textContent !== dur) { b.textContent = dur; b.className = TMF > 0 ? 'tVar' : ''; }
+    if (!TMP.elle) { f = TMF > 0 ? TMF : karHedef(MAL); if (f > 0 && Math.abs(f - TMP.f) > TK / 1000) { TMP.f = Math.round(f / TK) * TK; g.value = tr(TMP.f, D); } }   // baslangic: basa bas (maliyet + komisyon)
+    f = TMP.f; $('tmpKal').style.display = TMF > 0 ? '' : 'none'; $('tmpKal').disabled = bekle;
+    if (bekle) yazi = 'Gönderildi ✓';
+    else if (!(f > 0)) yazi = 'Rakam yaz';
+    else if (!(alis > 0)) yazi = 'Fiyat bekleniyor…';
+    else if (ST > 0 && f <= ST) yazi = 'Stopun altında';
+    else if (H > 0 && HT !== 'iz' && f >= H * (1 - 1e-9)) yazi = 'Hedefin altında olmalı';
+    else if (f > alis * 1.5 || f < alis / 3) yazi = 'Rakam çok uzak';
+    else if (TMF > 0 && Math.abs(f - TMF) < TK / 2) yazi = 'Bu rakamda duruyor';
+    else kapali = false;
+    if (f > 0 && alis > 0 && f <= alis * 1.5) {
+      var k = (f - M) * Q - f * Q * 0.001 + (TQ ? (f - TM) * TQ - f * TQ * 0.001 : 0), top = M * Q + (TQ ? TM * TQ : 0);
+      o = 'Buradan satılırsa ≈ <b class="' + (k >= 0 ? 'ar' : 'ek') + '">' + (k >= 0 ? '+' : '−') + tr(k, 2) + ' $ (' + yz(k / top * 100, 2) + ')</b><br>'
+        + (f < alis ? 'Şu anki alıcıdan <b>−%' + tr((1 - f / alis) * 100, 2) + '</b> aşağıda · şimdi satmaz' : 'Fiyat bunun üstüne çıkınca devreye girer · şimdi satmaz');
+    }
+    if (TMP.o !== o) { $('tmpOz').innerHTML = o; TMP.o = o; }
+    b = $('tmpGit'); if (b.disabled !== kapali) b.disabled = kapali; if (b.textContent !== yazi) b.textContent = yazi;
+  }
+  function tmpGonder(f) {   // f = 0: kaldir
+    if (Date.now() - TMP.son < 3000) return;
+    var tg = TG(), link = 'https://t.me/' + BOT + '?start=kar_' + COIN + '_' + (f > 0 ? 't' + limKod(f) : 't0') + '_' + NONCE, gitti = false;
+    window.__karLink = link;
+    try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
+    if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
+    if (!gitti) { hata('Tampon gönderilemedi. Ekranı kapatıp yeniden aç.'); boyut(); return; }
+    TMP.son = Date.now(); titret('medium'); TMP.elle = false; TMF = f; TMK = f > 0 && alis > f;
+    pozSakla({ k: SECK, h: H > 0 ? H : '', ep: EP.join('_'), e: EMIR, et: EP_T0, eo: EO ? 1 : 0 });
+    hata(f > 0 ? '✅ Tampon ' + tr(f, D) + ' bota gitti; sonuç sohbette.' : '✅ Tampon kaldırılıyor; hedef ve stop aynen kalır.', true);
+    setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('✅ Tampon') === 0) { hh.style.display = 'none'; boyut(); } }, 8000);
+    tmpYaz(); boyut(); setTimeout(tmpYaz, 3050);
+  }
   var birDug = null;
   if (!AL && M > 0 && Q > 0) (function () {   // V80: [Maliyet +%1]
     var k = $('emir').parentNode; k.style.display = 'none';
@@ -1435,6 +1495,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       else L.push({ k: 'h', f: H, renk: '#f0a040', yazi: HT === 'senin' ? 'Senin fiyatın' : (EMIR ? 'Hedef · emir' : 'Hedef'), ek: gunEk(H) });
       L.push({ k: 'm', f: M, renk: '#aeb8c4', yazi: 'Maliyet', ek: '' });   // V30: daha belirgin gri
       if (ST > 0) L.push({ k: 's', f: ST, renk: KIRMIZI, yazi: 'Stop', ek: '' });   // V30: stop kirmizi
+      if (TMF > 0) L.push({ k: 't', f: TMF, renk: '#7fb0ff', yazi: 'Tampon', ek: '' });   // V93
     }
     var simdiA = Date.now(), silA = false;   // V36: 'dolmuş olabilir' cizgisi 2 dk sonra kalkar
     ALISLAR = ALISLAR.filter(function (a) {
@@ -2158,7 +2219,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       gidiyor = true; titret();
       var Q = {}, dg = null; Object.keys(o).forEach(function (k) { if (k !== '_') Q[k] = o[k]; });
       dg = pzdOku()[o.s];
-      if (dg && dg.z > (parseFloat(o.z) || 0)) ['k', 'h', 'ep', 'e', 'et', 'eo'].concat(dg.bk === undefined ? [] : ['bk', 'bs', 'st', 'ht', 'iz']).forEach(function (k) { if (dg[k] === undefined || dg[k] === '') delete Q[k]; else Q[k] = String(dg[k]); });
+      if (dg && dg.z > (parseFloat(o.z) || 0)) ['k', 'h', 'ep', 'e', 'et', 'eo'].concat(dg.bk === undefined ? [] : ['bk', 'bs', 'st', 'ht', 'iz'], dg.tmf === undefined ? [] : ['tmf', 'tmk']).forEach(function (k) { if (dg[k] === undefined || dg[k] === '') delete Q[k]; else Q[k] = String(dg[k]); });
       if (TRM) Q.x = 'tr'; Q.ls = '1';
       git('#' + Object.keys(Q).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(Q[k]); }).join('&'));
     });
