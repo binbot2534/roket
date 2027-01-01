@@ -260,6 +260,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsYuzde[data-g]{line-height:1.12}.lsYuzde[data-g]::before{content:attr(data-g);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V72 */
 .lsYuzde.eksi{background:var(--kirmizi)}
 .lsYuzde.yan{animation:lsYan .9s ease-in-out infinite} @keyframes lsYan{0%,35%{background:#8b3dff}60%,85%{background:#1f8a5f}100%{background:#8b3dff}}   /* V73 */
+.lsYuzde.sari{animation:lsSari .8s steps(1,end) infinite} @keyframes lsSari{0%{background:#ffd21f;color:#1a1500}55%,100%{background:#5a4600;color:#fff}}   /* V96 */
 .lsYuzde.notr{background:#4a5361}
 .lsPz{background:#141d2b;border-left:3px solid var(--turuncu);padding-left:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lsPz:active{background:#1b2738}
@@ -359,6 +360,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V96 (kullanici 01.01 15:21-15:27): sari isik = son 1 dk icinde ilk 30'un disindayken ilk 10'a giren coin; en ustte, en cok 2 dk; girdigi siranin altina dusunce soner.
   // V81 (kullanici 27.12, bot V17.14): mor isik = adim adim cikan coin (tepesinde, son 5 dk > %2, sicrama yok, 5 dk onceki tepe < %8); dusmeye baslayinca hemen soner.
   // V80 (kullanici 27.12): satis ekraninda 'Emirler 0/1' kutusunun yerinde 'Maliyet +%1': hedefi net %1'e ceker (kar_COIN_d10); fiyat ustundeyse onayla hemen satar.
   // V79 (kullanici 26.12): listede '5 dk' dugmesi: butun coinlerden son 5 dk'da artida olanlar, yuksekten dusuge.
@@ -1539,12 +1541,15 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     gCizgiler = L.filter(function (c) { return c.f > 0; });
     ustCiz();
   }
-  var gCizgiler = [];
+  var gCizgiler = [], gPay = 0.12;
   // grafik ustu yazilar: gorunen tepe/dip, disarida kalan cizgiler (kenarda ok), mum kapanisina kalan sure, Supertrend / mum bilgisi
   function ustCiz() {
     if (!grafik || !gGor.length) return;
     var ts = grafik.timeScale(), r = ts.getVisibleLogicalRange(), n = gGor.length;
     var genis = gEl.clientWidth, psw = grafik.priceScale('right').width(), pH = gEl.clientHeight - ts.height();
+    // V96 (kullanici 01.01 15:31): mumlar ve tepe rakami sol ustteki SUPERTREND yazisinin altinda baslar (yazi 6-22 px, rakam tepenin 7 px ustune cikar)
+    var pay = pH > 60 ? Math.min(0.3, Math.max(0.12, 32 / pH)) : 0.12;
+    if (Math.abs(pay - gPay) > 0.004) { gPay = pay; grafik.priceScale('right').applyOptions({ scaleMargins: { top: pay, bottom: 0.08 } }); requestAnimationFrame(function () { try { ustCiz(); } catch (e) {} }); }
     var ust = mumS.coordinateToPrice(0), alt = mumS.coordinateToPrice(pH);
     window.__aralik = alt != null && ust != null ? [alt, ust] : null;
     // gorunen tepe ve dip (Binance gibi fitil ucunda)
@@ -2497,6 +2502,30 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function izlenen() {   // V50: 15 sn'lik hacim / 15 dk istekleri: ilk 50 + ekrandaki coinler (en fazla 100; agirlik 50'den sonra ayni)
       var g = {}, L = []; UST.map(function (x) { return x[0]; }).concat(SUZ.f ? ADAY : GORS, SUZ.f ? GORS : ADAY).forEach(function (s) { if (!g[s]) { g[s] = 1; L.push(s); } }); return L.slice(0, 100);
     }
+    // ---- V96 sari isik. DIS[s] = ilk 30'un disinda en son goruldugu an {t, a: gun acilisi}; SARI[s] = {t, r: girdigi sira, tp, tt: son yeni tepe, i: son iyi an} ----
+    //   Yaninca DIS silinir: ayni coin ancak yeniden 30'un disina cikip gelirse bir daha yanar. Gun acilisi degistiyse (03:00 ya da duzeltme) sayilmaz.
+    //   Girdigi siranin altinda (ya da ilk 10 disinda) 3 sn kalinca soner; altinda olsa bile fiyat yeni tepe yapiyorsa yanar.
+    var DIS = {}, SARI = {}, SARI_ANA = 'canli_sari' + LSK, sariSon = 0;
+    try { var s0 = ikiOku(SARI_ANA); if (s0 && Date.now() - s0.t < 60000) { DIS = s0.d || {}; SARI = s0.s || {}; for (var k0 in SARI) SARI[k0].i = Date.now(); } } catch (e) { DIS = {}; SARI = {}; }
+    window.addEventListener('pagehide', function () { var y = {}, n = Date.now(); for (var s in DIS) if (n - DIS[s].t < 60000) y[s] = DIS[s]; ikiYaz(SARI_ANA, { t: n, d: y, s: SARI }); });   // al ekranina gidip donunce kaybolmasin
+    function sariBak(nz) {
+      if (TRM) return;
+      if (nz - sariSon > 10000) for (var k in SARI) SARI[k].i = nz;   // sayfa uyuduysa 3 sn yeniden sayilir
+      sariSon = nz;
+      var ic = {};
+      for (var i = 0; i < TUM.length; i++) {
+        var s = TUM[i][0], r = i + 1, p = FY[s], o = SARI[s];
+        if (r > 30) { DIS[s] = { t: nz, a: AC[s] }; if (!o) continue; }   
+        ic[s] = 1;
+        if (!o && r <= 10 && DIS[s]) { if (nz - DIS[s].t <= 60000 && DIS[s].a === AC[s]) o = SARI[s] = { t: nz, r: r, tp: p, tt: 0, i: nz }; delete DIS[s]; }
+        if (!o) continue;
+        if (p > o.tp) { o.tp = p; o.tt = nz; }
+        if (r <= 10 && (r <= o.r || nz - o.tt < 3000)) o.i = nz;
+      }
+      for (var z in SARI) { if (!ic[z]) SARI[z].i = nz;   // sayfa yeni acildi, fiyati henuz gelmedi
+        if (nz - SARI[z].t >= 120000 || nz - SARI[z].i >= 3000) delete SARI[z]; }
+      window.__sari = SARI;
+    }
     function sirala() {
       if (!EV) return;
       var L = [];
@@ -2508,6 +2537,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       L.sort(function (a, b) { return b[1] - a[1]; });
       for (var i = 0; i < Math.min(LS_N + 5, L.length); i++) if (!DOG[L[i][0]]) dogrula(L[i][0]);
       TUM = L; UST = L.slice(0, LS_N);
+      try { sariBak(Date.now()); } catch (e) { window.__sariHata = String(e); }
       hacimEksik();
       lciz();
     }
@@ -2550,13 +2580,15 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (FL.length) GOR = FL.concat(GOR.filter(function (x) { return !FAV[EV[x[0]].c]; }));   // V55: favoriler hep en ustte, suzme gizlemez
       var MOR = {}, ML = TUM.filter(function (x) { return MOR[x[0]] = morMu(x[0], SIRA[x[0]], nz, an5); });
       if (ML.length) GOR = ML.concat(GOR.filter(function (x) { return !MOR[x[0]]; }));   // V76: mor yanan en ustte (suzme gizlemez)
+      var YL = TUM.filter(function (x) { return SARI[x[0]]; }).sort(function (a, b) { return SARI[b[0]].t - SARI[a[0]].t; });
+      if (YL.length) GOR = YL.concat(GOR.filter(function (x) { return !SARI[x[0]]; }));   // V96: sari yanan en ustte, en yenisi once (suzme gizlemez)
       for (var i = 0; i < LS_N; i++) {
         var r = SAT[i], x = GOR[i];
         if (!x) { if (r.el.style.display !== 'none') r.el.style.display = 'none'; r.s = ''; continue; }
         var s = x[0], e = EV[s], y = x[1];
         r.s = s; if (r.el.style.display === 'none') r.el.style.display = '';
         var fv = !!FAV[e.c], adY = (fv ? '⭐ ' : '') + e.c; if (r.ad.textContent !== adY) r.ad.textContent = adY;
-        var srg = gnl || fv || MOR[s], cf = srg ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = srg ? 'srn' : ''; r.cf = cf; }   // V50
+        var srg = gnl || fv || MOR[s] || SARI[s], cf = srg ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = srg ? 'srn' : ''; r.cf = cf; }   // V50
         var trv = !TRM && !!TRB[e.c]; if (r.trbV !== trv) { r.trb.className = 'trB' + (trv ? ' var' : ''); r.trbV = trv; }   // V37
         r.fiyat.textContent = tr(FY[s], e.d);
         var y5 = dk5(s, nz, an5), s5 = y5 === null ? 0 : y5 >= 0.05 ? 1 : y5 <= -0.05 ? -1 : 0;   // V48; V77: son 5 dk
@@ -2580,7 +2612,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         // V71 (kullanici 25.12): dugmenin altinda gunun (UTC 00) en yuksek yuzdesi; gun tepesi Binance'ten gelmeden yazilmaz
         var tp = TH[s] > 0 && AC[s] > 0 ? (Math.max(TH[s], GM[s] || 0, FY[s]) / AC[s] - 1) * 100 : null, tpY = tp === null ? '' : 'tepe ' + (tp >= 0 ? '+' : '-') + tr(Math.abs(tp), 1) + '%';
         if (r.tpY !== tpY) { if (tpY) r.yz.setAttribute('data-t', tpY); else r.yz.removeAttribute('data-t'); r.tpY = tpY; }
-        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr') + (MOR[s] ? ' yan' : ''); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
+        var y5r = yon5(s, nz, an5), yk = 'lsYuzde sayi' + (y5r < 0 ? ' eksi' : y5r ? '' : ' notr') + (SARI[s] ? ' sari' : MOR[s] ? ' yan' : ''); if (r.yz.className !== yk) r.yz.className = yk;   // V62: renk son 5 dk
       }
       btcYaz();   // V32
       pozCiz();   // V63
