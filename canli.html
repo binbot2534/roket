@@ -291,7 +291,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     <div class="satir"><span class="buyuk sayi" id="pnl">-</span><span class="yuzde sayi" id="yuzde"></span><span class="et" id="kzEt">Kâr / zarar<br>komisyon dahil</span></div>
     <div class="alt sayi" id="ozet"></div>
   </section>
-  <div class="sekme" id="sekme" role="tablist" aria-label="Mum aralığı"><button data-a="1" class="sec">1dk</button><button data-a="3">3dk</button><button data-a="15">15dk</button><button data-a="60">1sa</button><button data-a="1440">1g</button></div>
+  <div class="sekme" id="sekme" role="tablist" aria-label="Mum aralığı"><button data-a="1" class="sec">1dk</button><button data-a="3">3dk</button><button data-a="5">5dk</button><button data-a="15">15dk</button><button data-a="60">1sa</button><button data-a="1440">1g</button></div>
   <div class="grafik"><div id="cv" role="img" aria-label="Canlı mum grafiği"></div><div class="gBilgi" id="gBilgi"></div><div class="gPar" id="gPar" style="display:none"></div><div class="gTD" id="gTepe" style="display:none"></div><div class="gTD" id="gDip" style="display:none"></div><div class="gSag" id="gSag"></div><div class="gYuk" id="gYuk">Grafik yükleniyor…</div><div class="eskiVeri" id="eskiVeri">⚠️ Veri gelmiyor, yenileniyor…</div></div>
   <section class="islem" id="islem" aria-label="Limit alım">
     <div class="form">
@@ -362,6 +362,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V104 (kullanici 01.01 23:48-23:49): grafikte 5dk mum dugmesi (3dk ile 15dk arasi; al ve satis ekrani), Binance'in kendi 5 dk mumlari.
   // V103 (kullanici 01.01 23:35-23:38): 6 Mum 15 dk yerine 5 dk mumlara bakar (son 30 dk); suren 5 dk mumu ekside olan gizli. Olcum (mum3.py, 37 gun, net islem basi): 3 dk -0,26/-0,13 · 5 dk -0,21/+0,05 · 15 dk -0,36/-0,16; rastgele -0,22/-0,14.
   // V102 (kullanici 01.01 23:23): 6 Mum'da suren 15 dk mumu o an ekside (fiyat < mumun acilisi) olan coin gosterilmez; her saniye bakilir.
   // V101 (kullanici 01.01 22:37-22:39): 6 Mum satirinda ⏳ (son +%3 > 2 saat) ve ⏳ olanlar altta. Olcum (yavas.py): 1 saatte +%3 ⏳ %3, digerleri %12; net ayni.
@@ -1104,7 +1105,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   karYaz();
 
   // ---- mum araligi: 1 / 3 / 15 dk 1 dk mumlardan toplanir; 1 sa ve 1 gun Binance'in kendi mumlari (REST + canli akis) ----
-  var ARALAR = [1, 3, 15, 60, 1440], ARA = 1;
+  var ARALAR = [1, 3, 5, 15, 60, 1440], ARA = 1;
   try { var _a = parseInt(localStorage.getItem('canli_ara'), 10); if (ARALAR.indexOf(_a) >= 0) ARA = _a; } catch (e) {}
   function sekmeYaz() {
     Array.prototype.forEach.call($('sekme').querySelectorAll('button'), function (b) { b.className = +b.getAttribute('data-a') === ARA ? 'sec' : ''; });
@@ -1121,7 +1122,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   var m1 = [];      // 1 dk mumlar {t,o,h,l,c,v} (v: USDT hacim)
   var sonIslem = 0, sonIslemYon = 0;   // V21
   var alis = 0, satis = 0, onceki = 0, sonVeri = 0, gunAcilis = 0, gunTepe = 0, gunHacim = 0, defter = null, sorlar = null, sonRest = 0, wsAcilis = 0, ilkAcilis = true;
-  var M1_EN = 1000, MUM_SINIR = 30000, uzun = { 3: [], 15: [], 60: [], 1440: [] };   // V19: 3/15 dk Binance'in kendi mumlari; eski mumlar icin sinir genis
+  var M1_EN = 1000, MUM_SINIR = 30000, uzun = { 3: [], 5: [], 15: [], 60: [], 1440: [] };   // V19: 3/15 dk Binance'in kendi mumlari; eski mumlar icin sinir genis
   function uzunYaz(ara, t, o, h, l, c, v) {
     var L = uzun[ara], son = L[L.length - 1];
     if (son && son.t === t) { son.o = o; son.h = h; son.l = l; son.c = c; if (v >= 0) son.v = v; }
@@ -1283,7 +1284,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       uzunGecmis(1440, k);
       istek();
     });
-    [[60, '1h'], [15, '15m'], [3, '3m']].forEach(function (a) {   // V19: 3 ve 15 dk da Binance'in kendi mumlari (500)
+    [[60, '1h'], [15, '15m'], [5, '5m'], [3, '3m']].forEach(function (a) {   // V19: 3 ve 15 dk da Binance'in kendi mumlari (500)
       gecmisAl(a[1], '/api/v3/klines?symbol=' + SYM + '&interval=' + a[1] + '&limit=' + (a[0] === 60 ? 200 : 500), function (k) {
         uzunGecmis(a[0], k);
         istek();
@@ -1312,7 +1313,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (+d.k.o !== gunAcilis) gunTepe = 0; gunAcilis = +d.k.o; gunTepe = Math.max(gunTepe, +d.k.h); if (+d.k.q > 0) { gunHacim = +d.k.q; hacUst(); }
         uzunYaz(1440, +d.k.t, +d.k.o, +d.k.h, +d.k.l, +d.k.c, d.k.q != null ? +d.k.q : -1);
       }
-      else if (d.e === 'kline' && d.k && (d.k.i === '1h' || d.k.i === '15m' || d.k.i === '3m')) { uzunYaz({ '1h': 60, '15m': 15, '3m': 3 }[d.k.i], +d.k.t, +d.k.o, +d.k.h, +d.k.l, +d.k.c, d.k.q != null ? +d.k.q : -1); }
+      else if (d.e === 'kline' && d.k && (d.k.i === '1h' || d.k.i === '15m' || d.k.i === '5m' || d.k.i === '3m')) { uzunYaz({ '1h': 60, '15m': 15, '5m': 5, '3m': 3 }[d.k.i], +d.k.t, +d.k.o, +d.k.h, +d.k.l, +d.k.c, d.k.q != null ? +d.k.q : -1); }
       else if (d.bids) { defter = d.bids; sorlar = d.asks || sorlar; }
       else if (d.e === 'kline' && d.k) {
         var k = d.k; mumYaz(+k.t, +k.o, +k.h, +k.l, +k.c, k.q != null ? +k.q : -1, k.Q != null ? +k.Q : -1); if (!alis) alis = +k.c;
@@ -1328,7 +1329,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   function baglan() {
     if (!SYM) return;
     var s = SYM.toLowerCase();
-    var yol = s + '@kline_1m/' + s + '@kline_3m/' + s + '@kline_15m/' + s + '@kline_1h/' + s + '@kline_1d/' + s + '@bookTicker/' + s + '@miniTicker/' + s + (AL ? '@depth10@100ms/' + s + '@aggTrade' : '@depth20@1000ms/' + s + '@aggTrade');   // V25: miniTicker = 24 sa hacim   // V21: al ekraninda defter 0,1 sn
+    var yol = s + '@kline_1m/' + s + '@kline_3m/' + s + '@kline_5m/' + s + '@kline_15m/' + s + '@kline_1h/' + s + '@kline_1d/' + s + '@bookTicker/' + s + '@miniTicker/' + s + (AL ? '@depth10@100ms/' + s + '@aggTrade' : '@depth20@1000ms/' + s + '@aggTrade');   // V25: miniTicker = 24 sa hacim   // V21: al ekraninda defter 0,1 sn
     wsAday.forEach(wsKapat); wsAday = [];
     var bunlar = [], kazanan = null;
     WS_ADR.forEach(function (adr) {   // V14: iki adres birden; ilk veri getiren kalir, oteki kapanir
@@ -1457,7 +1458,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // gorunen kismin tepe ve dibi, mum kapanisina kalan sure. Dikey kaydirma Telegram'da kalir.
   var LWC = window.LightweightCharts, grafik = null, mumS = null, stS = null, stKirik = null, cizgiler = {}, cizgiOps = {};
   var secim = null, secimZaman = 0, gGor = [], gSon = { ara: 0, n: 0, ilk: 0, son: 0 }, gKaydir = 0, stSonDeger = null;
-  var eskiYukleniyor = {}, eskiBitti = {}, ARA_AD = { 1: '1m', 3: '3m', 15: '15m', 60: '1h', 1440: '1d' };
+  var eskiYukleniyor = {}, eskiBitti = {}, ARA_AD = { 1: '1m', 3: '3m', 5: '5m', 15: '15m', 60: '1h', 1440: '1d' };
   var gEl = $('cv'), gBilgi = $('gBilgi'), gSag = $('gSag'), gTepe = $('gTepe'), gDip = $('gDip'), gYuk = $('gYuk'), fkRenk = YESIL;
   function iki(x) { return ('0' + x).slice(-2); }
   function saatYaz(t) { var d = new Date(t); return iki(d.getHours()) + ':' + iki(d.getMinutes()); }
