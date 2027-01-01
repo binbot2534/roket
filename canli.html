@@ -369,6 +369,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V106 (kullanici 02.01 00:55-00:56, bot V19.14): ayni coine yeni Limit Al oncekinin yerine gecer; grafikte yalniz son emrin mavi cizgisi kalir.
   // V105 (kullanici 02.01 00:02-00:05): listede 🔍 coin arama: yazdikca uyanlar (tam ad, sonra bu harflerle baslayan, sonra icinde gecen), dokununca / Git'te al ekrani. Suzmelerden bagimsiz, butun coinler.
   // V104 (kullanici 01.01 23:48-23:49): grafikte 5dk mum dugmesi (3dk ile 15dk arasi; al ve satis ekrani), Binance'in kendi 5 dk mumlari.
   // V103 (kullanici 01.01 23:35-23:38): 6 Mum 15 dk yerine 5 dk mumlara bakar (son 30 dk); suren 5 dk mumu ekside olan gizli. Olcum (mum3.py, 37 gun, net islem basi): 3 dk -0,26/-0,13 · 5 dk -0,21/+0,05 · 15 dk -0,36/-0,16; rastgele -0,22/-0,14.
@@ -2054,11 +2055,12 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var tg = TG();
     try { if (tg && tg.openTelegramLink && tg.platform && tg.platform !== 'unknown') { tg.openTelegramLink(link); gitti = true; } } catch (e) {}
     if (!gitti) { try { window.location.href = link; gitti = true; } catch (e) {} }
+    var vardi = ALISLAR.length > 0;   // V106
     if (!gitti) { hata('Limit emri gönderilemedi. Binance uygulamasından verebilirsin.'); boyut(); return; }
     limGonderildi = Date.now(); limDurum(); titret('medium');
     try { var b_ = bosYazi(); alisEkle(fy, b_ ? b_.u * LIM.yzd / 100 / fy : 0); } catch (e) {}   // V29: grafikte limit alis cizgisi
     hata('✅ Limit emri bota gitti (' + (tur.charAt(0) === 'p' ? tr(fy, D) : LIM.t === 'q1' ? 'Queue 1' : 'Queue 5') + ', boş ' + QAD + ' %' + LIM.yzd
-      + (tur.charAt(0) === 'p' ? '). Sonuç ve' : '). Fiyatı bot o an defterden alır; sonuç ve')
+      + (vardi ? '). Bu coindeki önceki alış emri iptal edilir, yerine bu girer. Sonuç ve' : tur.charAt(0) === 'p' ? '). Sonuç ve' : '). Fiyatı bot o an defterden alır; sonuç ve')
       + ' ❌ İptal bot sohbetinde.'
       + (KAR !== KAR0 ? ' Seçtiğin kâr (%' + tr(KAR, KAR % 1 ? 1 : 0) + ') yalnız Hızlı Al için; limit alım genel kârla (%' + tr(KAR0, KAR0 % 1 ? 1 : 0) + ') takibe girer.' : ''), true);
     setTimeout(function () { var hh = $('hata'); if (hh.className.indexOf('bilgi') >= 0 && hh.textContent.indexOf('Limit emri bota') >= 0) hh.style.display = 'none'; }, 15000);
@@ -2107,13 +2109,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     String(P.ab || '').split('_').forEach(function (x) { var p_ = x.split('x'), f = parseFloat(p_[0]), q = parseFloat(p_[1]); if (f > 0) bot.push({ f: f, q: q > 0 ? q : 0, t: abt, k: 'bot' }); });
     try { yerel = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || []; } catch (e) { yerel = []; }
     yerel = yerel.filter(function (y) { return y && y.f > 0 && Date.now() - y.t < ALIS_OMUR && !(abt > 0 && y.t < abt); });
-    ALISLAR = bot.concat(yerel.filter(function (y) { return !bot.some(function (b) { return Math.abs(b.f - y.f) < TK / 2; }); }));
+    ALISLAR = yerel.length ? yerel.slice(-1) : bot;   // V106: bu ekrandan verilen yeni emir, bottan okunan eskilerin yerine gecti
     window.__alislar = ALISLAR;
   }
   function alisEkle(f, q) {
     var yerel = [];
     try { yerel = JSON.parse(localStorage.getItem('canli_lal_' + SYM) || '[]') || []; } catch (e) { yerel = []; }
-    yerel = yerel.filter(function (y) { return y && Date.now() - y.t < ALIS_OMUR && Math.abs(y.f - f) >= TK / 2; });
+    yerel = yerel.filter(function (y) { return false; });   // V106: tek emir
     yerel.push({ f: f, q: q > 0 ? q : 0, t: Date.now(), k: 'sayfa' });
     try { localStorage.setItem('canli_lal_' + SYM, JSON.stringify(yerel.slice(-5))); } catch (e) {}
     alislarYukle(); istek();
