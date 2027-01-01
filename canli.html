@@ -111,7 +111,7 @@ body:not(.al) .karSatir button.ke{flex:1;text-align:center;padding:0;border:1px 
 .karSatir button.emirD{flex:1.4;font-size:13px;color:var(--yesil);border-color:#1f5a43} .karSatir button.emirD.kap{color:#ffb4b9;border-color:#6b2a31;background:#1c0f12}
 .yildiz{flex:none;width:36px;height:32px;margin:-6px 0 -6px 2px;padding:0;border:0;background:transparent;font-size:19px;line-height:32px;color:var(--soluk);font-family:inherit}
 .bekleSat{margin-top:4px;font-size:13px;font-weight:700;color:var(--turuncu)}
-.hacCanli{padding:0 14px 3px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hacCanli b{color:var(--yazi)} .hacCanli b.hAl{color:var(--yesil)} .hacCanli b.hSat{color:var(--kirmizi)} .hacCanli:empty{display:none} .solBlok .hacCanli{padding-right:0;font-size:11.5px} @media (max-width:375px){.solBlok .hacCanli{font-size:10.5px}}
+.hacCanli{padding:0 14px 3px;font-size:12px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hacCanli b{color:var(--yazi)} .hacCanli b.hAl{color:var(--yesil)} .hacCanli b.hSat{color:var(--kirmizi)} .hacCanli b.hGec{color:var(--turuncu)} .hacCanli:empty{display:none} .solBlok .hacCanli{padding-right:0;font-size:11.5px} @media (max-width:375px){.solBlok .hacCanli{font-size:10.5px}}
 #hac24.not{color:#c3ccd6} #hac24.art{color:var(--yesil)} #hac24.eks{color:var(--kirmizi)}
 .lsHac.art{color:var(--yesil)} .lsHac.eks{color:var(--kirmizi)}
 .karSatir button.mal.sec{color:#0b0f14}
@@ -253,7 +253,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsSuz #lsSB{color:#f0b90b;font-weight:800}
 .lsSuz button.sec,.lsSuz #lsSB.sec{background:var(--yesil);border-color:var(--yesil);color:#fff}
 .lsSuz button:active{opacity:.8}
-@media (max-width:400px){.lsSuz{gap:5px} .lsSuz button{padding:0 9px}}
+.lsSuz button{white-space:nowrap;flex:none}
+@media (max-width:430px){.lsSuz{gap:4px;padding:0 12px 10px} .lsSuz button{padding:0 7px} .lsSuz .say{font-size:11px;letter-spacing:-.02em}}
 .lsSuz .say{margin-left:auto;font-size:12px;color:var(--soluk);white-space:nowrap}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
 .lsYuzde[data-t]{line-height:1.12}.lsYuzde[data-t]::after{content:attr(data-t);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V71: gun tepesi */
@@ -360,6 +361,8 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V98 (kullanici 01.01 17:23-17:28): 💰 = son 15 dk hacmi >= 8 kat, alici >= %52, fiyat +%1,5..3 (31 gun: once +%3 %31, once -%3 %15); Para listesinde ustte, al ekraninda hacim satirinda.
+  //   Al ekraninin '1 dk hacim' satiri 15 dk'ya dondu (Para ile ayni hesap); satis ekraninda 1 dk'lik satir aynen.
   // V97 (kullanici 01.01 16:12-16:28): 'Para' dugmesi: butun coinlerden son 15 dk'da hacmi kendi olaganinin >= 2 kati, alici agir ve fiyati artan; en cok katlanan ustte.
   // V96 (kullanici 01.01 15:21-15:27): sari isik = son 1 dk icinde ilk 30'un disindayken ilk 10'a giren coin; en ustte, en cok 2 dk; girdigi siranin altina dusunce soner.
   // V81 (kullanici 27.12, bot V17.14): mor isik = adim adim cikan coin (tepesinde, son 5 dk > %2, sicrama yok, 5 dk onceki tepe < %8); dusmeye baslayinca hemen soner.
@@ -1168,6 +1171,25 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     isYon = m >= G ? 1 : m <= -G ? -1 : isYon > 0 && m >= C ? 1 : isYon < 0 && m <= -C ? -1 : 0;
     return { v: a.v, alici: a.v > 0 ? a.b / a.v : null, once: ort, ok: !e || !(a.v + ort > 0) ? '' : a.v >= 1.4 * ort ? '↑' : a.v <= 0.6 * ort ? '↓' : '→', yon: isYon, m: m };
   }
+  function paraMi(k, a, y) { return k >= 8 && a >= 0.52 && y >= 0.015 && y < 0.03; }   // V98
+  function paraDon(f, o, h, tk) { return h - f <= tk * 1.01 ? 0 : (h - f) / Math.max(h - o, 1e-15); }   // V98: 15 dk'lik cikisin tepeden ne kadari geri verildi (JUP 17:27)
+  if (AL && !TRM && SYM) (function gun24(n) {
+    if (hac24Deger > 0 || n > 5) return;
+    KAPI.al('/api/v3/ticker/24hr?type=MINI&symbol=' + SYM, 6000, 1).then(function (j) { if (!(hac24Deger > 0) && j && +j.quoteVolume > 0) hac24Deger = +j.quoteVolume; }, function () {}).then(function () { setTimeout(function () { gun24(n + 1); }, 10000); });
+  })(0);
+  function para15() {   // V98: son 15 dk (Binance'in 15 dk penceresi gibi: bu dakika + onceki 15). {k: kat, a: alici payi, y: fiyat degisimi}
+    var n = m1.length, b = Math.floor(Date.now() / 60000) * 60000 - 900000, v = 0, al = 0, o = 0, t24 = 0, i, dk; if (n < 60) return null;
+    for (i = n - 1; i >= 0 && m1[i].t >= b; i--) { v += m1[i].v; al += m1[i].b || 0; o = m1[i].o; }
+    if (!(v > 0) || !(o > 0)) return null; dk = Math.min(16, Math.max(1, (Date.now() - b) / 60000));
+    var s = 0, say = 0; for (; i >= 0 && say < 1425; i--) { s += m1[i].v; say++; }
+    t24 = hac24Deger > v ? (hac24Deger - v) / (1440 - dk) : s / Math.max(1, say); if (!(t24 > 0)) return null;
+    var f = m1[n - 1].c, h = 0, j; for (j = n - 1; j >= 0 && m1[j].t >= b; j--) h = Math.max(h, m1[j].h);
+    return { k: v / dk / t24, a: al / v, y: (alis > 0 ? alis : f) / o - 1, g: f > m1[n - 6].c && paraDon(f, o, h, TK) <= 0.3 };
+  }
+  function para15Yaz(x, et) {
+    var ka = x.k >= 8 ? ' class="hAl"' : '', aa = x.a >= 0.52 ? ' class="hAl"' : x.a < 0.48 ? ' class="hSat"' : '', ya = x.y < 0 ? ' class="hSat"' : x.y >= 0.03 ? ' class="hGec"' : x.y >= 0.015 ? ' class="hAl"' : '';
+    return (x.g && paraMi(x.k, x.a, x.y) ? '💰 ' : '') + '15 dk <b' + ka + '>' + tr(x.k, x.k >= 10 ? 0 : 1) + 'x</b> · alıcı <b' + aa + '>%' + tr(x.a * 100, 0) + '</b> · ' + et + '<b' + ya + '>' + yz(x.y * 100, 1) + '</b>';
+  }
   function hacCanliYaz() {
     var el = $('hacCanli'), h = $('hac24'), n = m1.length, t = 0, k = 0; isDoldur();
     for (var i = Math.max(0, n - 1440); i < n - 6; i++) { t += m1[i].v; k++; }
@@ -1176,6 +1198,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     var al = z ? z.alici : o ? o.alici : null;
     var y = !z && !o ? '' : '1 dk hacim <b>' + hacBirim(z ? z.v : o.son1) + (z && z.ok ? ' ' + z.ok : '') + '</b>' + (al === null ? '' : ' · alıcı <b>%' + tr(al * 100, 0) + '</b>')
       + (z ? ' · <b' + (z.yon > 0 ? ' class="hAl">yükseliyor' : z.yon < 0 ? ' class="hSat">düşüyor' : '>yatay') + '</b>' : '');
+    if (AL && !TRM) {   // V98
+      var p15 = para15(), y1 = p15 ? para15Yaz(p15, 'fiyat ') : ''; window.__para15 = p15;
+      if (p15 && el.yz !== y1) { el.innerHTML = y1; if (el.scrollWidth > el.clientWidth + 1) y1 = para15Yaz(p15, ''); }
+      y = y1;
+    }
     if (el.yz !== y) { var bos = !el.yz; el.innerHTML = y; el.yz = y; if (bos !== !y) boyut(); }
     window.__hacim = o; window.__islem = z;
   }
@@ -2573,13 +2600,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         var f5 = function (x) { var y = F5S[x[0]]; return y === null || y === undefined ? -1e9 : y; };
         GOR.sort(function (a, b) { return f5(b) - f5(a); }); aday.sort(function (a, b) { return f5([b]) - f5([a]); });
         GOR.slice(0, LS_N).forEach(function (x) { if (!DOG[x[0]]) dogrula(x[0]); });
-      } else if (SUZ.p) GOR.sort(function (a, b) { return (PR[b[0]] || { k: 0 }).k - (PR[a[0]] || { k: 0 }).k; });   // V97
+      } else if (SUZ.p) GOR.sort(function (a, b) { var x = PR[a[0]] || { k: 0 }, y = PR[b[0]] || { k: 0 }; return (y.p || 0) - (x.p || 0) || y.k - x.k; });   // V97; V98: 💰 once
       else if (SUZ.d) GOR.sort(function (a, b) { return (IG[b[0]] || { t: 0 }).t - (IG[a[0]] || { t: 0 }).t; });   // V91: en yeni igne ustte
       ADAY = aday;
       var SIRA = {}, FL = []; TUM.forEach(function (x, i) { SIRA[x[0]] = i + 1; if (FAV[EV[x[0]].c]) { FL.push(x); if (i >= LS_N) dogrula(x[0]); } });
       var st = !suz || !UST.length ? '' : gnl && !genis ? 'taranıyor…' : GOR.length + ' / ' + HAVUZ.length;
       if ($('lsSay').textContent !== st) $('lsSay').textContent = st;
-      var bosY = SUZ.p && !SUZ.d && !SUZ.v && !SUZ.f ? (nz - PRT < 150000 ? 'Şu an para giren coin yok.' : 'Bütün coinler taranıyor…') : SUZ.d && !SUZ.h && !SUZ.b && !SUZ.v && !SUZ.f ? (IGT > 0 ? 'Son 6 saatte iğne atıp düşen coin yok.' : 'Son 6 saat taranıyor…') : 'Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.';
+      var bosY = SUZ.p && !SUZ.d && !SUZ.v && !SUZ.f ? (nz - PRT < 150000 ? 'Şu an para girip yükselen coin yok.' : 'Bütün coinler taranıyor…') : SUZ.d && !SUZ.h && !SUZ.b && !SUZ.v && !SUZ.f ? (IGT > 0 ? 'Son 6 saatte iğne atıp düşen coin yok.' : 'Son 6 saat taranıyor…') : 'Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.';
       if ($('lsBos').textContent !== bosY) $('lsBos').textContent = bosY;
       $('lsBos').style.display = suz && UST.length && !GOR.length ? '' : 'none';
       if (FL.length) GOR = FL.concat(GOR.filter(function (x) { return !FAV[EV[x[0]].c]; }));   // V55: favoriler hep en ustte, suzme gizlemez
@@ -2592,13 +2619,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (!x) { if (r.el.style.display !== 'none') r.el.style.display = 'none'; r.s = ''; continue; }
         var s = x[0], e = EV[s], y = x[1];
         r.s = s; if (r.el.style.display === 'none') r.el.style.display = '';
-        var fv = !!FAV[e.c], adY = (fv ? '⭐ ' : '') + e.c; if (r.ad.textContent !== adY) r.ad.textContent = adY;
+        var fv = !!FAV[e.c], d2 = SUZ.p ? paraVar(s) : null, adY = (d2 && d2.p ? '💰 ' : '') + (fv ? '⭐ ' : '') + e.c; if (r.ad.textContent !== adY) r.ad.textContent = adY;
         var srg = gnl || fv || MOR[s] || SARI[s], cf = srg ? 'S' + SIRA[s] : '/' + QA; if (r.cf !== cf) { r.cift.textContent = cf; r.cift.className = srg ? 'srn' : ''; r.cf = cf; }   // V50
         var trv = !TRM && !!TRB[e.c]; if (r.trbV !== trv) { r.trb.className = 'trB' + (trv ? ' var' : ''); r.trbV = trv; }   // V37
         r.fiyat.textContent = tr(FY[s], e.d);
         var y5 = dk5(s, nz, an5), s5 = y5 === null ? 0 : y5 >= 0.05 ? 1 : y5 <= -0.05 ? -1 : 0;   // V48; V77: son 5 dk
         var h5 = y5 === null ? '' : '5 dk <span' + (s5 ? ' class="' + (s5 > 0 ? 'art' : 'eks') + '"' : '') + '>' + (s5 > 0 ? '+' : s5 < 0 ? '−' : '') + '%' + tr(Math.abs(y5), 1) + '</span>';
-        var d2 = SUZ.p ? paraVar(s) : null, d1 = d2 || (SUZ.d ? igVar(s) : null);   // V92: 📌10:01 · −%9,7
+        var d1 = d2 || (SUZ.d ? igVar(s) : null);   // V92: 📌10:01 · −%9,7
+        if (d2) { var y15 = (FY[s] / d2.o - 1) * 100; h5 = '15 dk <span class="art">+%' + tr(y15, 1) + '</span>'; }   // V98
         if (r.h5 !== h5) { r.d5.innerHTML = h5; r.h5 = h5; }
         hizIste(s);   // V38
         var ti = d1 ? '' : isaret(s) + ((SIRA[s] > LS_N ? TH[s] > 0 : true) && hrk(s) ? '⤴️' : '') + (hizYavas(s) ? '⏳' : '');   // V34; V38 ⏳; V51 ⚡
@@ -2810,9 +2838,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     // ---- V97 'Para': yalniz dugme acikken; 20 sn'de bir (⤴️ de acikken 30) ----
     //   24 sa (agirlik 80, dakikada bir) -> hacmi >= 500 bin $ olanlarin 15 dk penceresi (100'luk 200) -> uyanlarin 1 dk mumlari (2'ser) alici payi icin.
     //   kat = penceredeki hacim / coinin 24 saatlik ortalamasi. Olcum (31 gun): 1 sa icinde +%3 %17, siradan coin %5, gunun ilk 10'u %25.
-    var PA_24 = 500000, PA_15 = 30000, PA_KAT = 2, PA_ALICI = 0.52, PA_YOK = { BTCUSDT: 1, ETHUSDT: 1, PAXGUSDT: 1, XAUTUSDT: 1 };
+    var PA_24 = 500000, PA_15 = 30000, PA_KAT = 2, PA_ALICI = 0.52, PA_YOK = { BTCUSDT: 1, ETHUSDT: 1, PAXGUSDT: 1, XAUTUSDT: 1 }; 'U USD1 USDC FDUSD TUSD USDP DAI USDE RLUSD XUSD BFUSD USDS PYUSD USDD EUR EURI AEUR'.split(' ').forEach(function (c) { PA_YOK[c + 'USDT'] = 1; });   // V98: U listeye girmisti
     var PR = {}, PRT = 0, PRV = null, paraNo = 0;   // PR[s] = {k: kat, a: alici payi, v: hacim, o: 15 dk onceki fiyat}; PRV: [an, {coin: 24 sa hacmi}]
-    function paraVar(s) { var x = PR[s]; return x && FY[s] > x.o ? x : null; }
+    function paraVar(s) {   // V98: hala yukari: 15 dk ve 5 dk artida, cikisin en fazla %30'u geri verilmis (listedeyken %40: satir titremesin)
+      var x = PR[s], f = FY[s]; if (!x || !(f > x.o)) return null; if (f > x.h) x.h = f;
+      var y = dk5(s, Date.now(), p5An(Date.now())); x.g = (y === null ? f > x.f5 : y > 0) && paraDon(f, x.o, x.h, EV[s].tk) <= (x.g ? 0.4 : 0.3);
+      return x.g ? x : null;
+    }
     function paraYaz(x, al) { return tr(x.k, x.k >= 10 ? 0 : 1) + 'x · ' + al + '%' + tr(x.a * 100, 0) + ' · ' + (x.v >= 1e6 ? tr(x.v / 1e6, 1) + 'M' : tr(x.v / 1e3, 0) + 'K'); }
     function paraTara() {
       var z = Date.now();
@@ -2823,13 +2855,13 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
           R.forEach(function (j) { (Array.isArray(j) ? j : [j]).forEach(function (r) {
             if (!r || !r.symbol) return;
             var v = +r.quoteVolume, dk = Math.max(1, (+r.closeTime - +r.openTime) / 60000) || 15, k = v / Math.max(1, (Q[r.symbol] - v) / (1440 - dk) * dk);
-            if (v >= PA_15 && k >= PA_KAT && +r.lastPrice > +r.openPrice) A.push({ s: r.symbol, k: k, v: v, o: +r.openPrice, t: +r.openTime });
+            if (v >= PA_15 && k >= PA_KAT && +r.lastPrice > +r.openPrice) A.push({ s: r.symbol, k: k, v: v, o: +r.openPrice, c: +r.lastPrice, h: +r.highPrice, t: +r.openTime });
           }); });
           A.sort(function (a, b) { return b.k - a.k; });
           return igSira(A.slice(0, 40), function (x) {
             return Promise.all([igKl(x.s, '1m', '&limit=16'), glHisse(x.s)]).then(function (K) {
               var v = 0, b = 0; (K[0] || []).forEach(function (m) { if (+m[0] >= x.t - 60000) { v += +m[7]; b += +m[10]; } });
-              if (!K[1] && v > 0 && b / v >= PA_ALICI) Y[x.s] = { k: x.k, a: b / v, v: x.v, o: x.o };
+              if (!K[1] && v > 0 && b / v >= PA_ALICI) Y[x.s] = { k: x.k, a: b / v, v: x.v, o: x.o, h: x.h, f5: K[0].length > 6 ? +K[0][K[0].length - 6][4] : 0, p: paraMi(x.k, b / v, x.c / x.o - 1) ? 1 : 0 };
             }).then(null, function () { hata++; });
           }).then(function () { if (hata > 3 && hata > A.length / 4) throw new Error('para'); PR = Y; PRT = Date.now(); window.__para = PR; });
         });
