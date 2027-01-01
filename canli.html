@@ -256,7 +256,14 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
 .lsSuz button{white-space:nowrap;flex:none}
 @media (max-width:374px){.lsSuz button{padding:0 5px !important;font-size:12.5px} .lsSuz{gap:3px !important}}
 @media (max-width:430px){.lsSuz{gap:4px;padding:0 12px 10px} .lsSuz button{padding:0 7px} .lsSuz .say{font-size:11px;letter-spacing:-.02em}}
-.lsSuz .say{margin-left:auto;font-size:12px;color:var(--soluk);white-space:nowrap}
+.lsSuz .say{margin-left:auto;min-width:0;overflow:hidden;font-size:12px;color:var(--soluk);white-space:nowrap}
+@media (max-width:430px){.lsSuz #lsSA{padding:0 5px}}   /* V105 */
+.lsAra{display:none;position:fixed;inset:0;z-index:20;background:var(--zemin);overflow-y:auto;padding-bottom:24px} .lsAra.var{display:block}   /* V105 */
+.lsAraUst{position:sticky;top:0;display:flex;gap:8px;align-items:center;padding:12px 16px;background:var(--zemin);border-bottom:1px solid var(--cizgi)}
+.lsAraUst input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid #243042;border-radius:10px;background:#0f151c;color:var(--yazi);font-size:17px;font-weight:700;font-family:inherit;outline:none} .lsAraUst input:focus{border-color:var(--yesil)}
+.lsAraUst button{flex:none;height:44px;padding:0 6px;border:0;background:transparent;color:var(--soluk);font-size:14px;font-weight:600;font-family:inherit}
+.lsAraS{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:12px;align-items:center;width:100%;min-height:54px;padding:0 16px;border:0;border-bottom:1px solid #141c26;background:transparent;color:var(--yazi);font-family:inherit;text-align:left}
+.lsAraS:active{background:#1d2733} .lsAraS b{font-size:17px} .lsAraS .srn{font-size:12px;font-weight:700;color:var(--turuncu);margin-left:4px} .lsAraS .af{font-size:15px;font-weight:600} .lsAraS .ay{font-size:15px;font-weight:700;text-align:right;color:var(--soluk)} .lsAraS .ay.art{color:var(--yesil)} .lsAraS .ay.eks{color:var(--kirmizi)}
 .lsYuzde{height:40px;border:0;border-radius:8px;background:var(--yesil);color:#fff;font-size:15.5px;font-weight:700;font-family:inherit;width:106px;padding:0}
 .lsYuzde[data-t]{line-height:1.12}.lsYuzde[data-t]::after{content:attr(data-t);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V71: gun tepesi */
 .lsYuzde[data-g]{line-height:1.12}.lsYuzde[data-g]::before{content:attr(data-g);display:block;font-size:11px;font-weight:600;white-space:nowrap}   /* V72 */
@@ -362,6 +369,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V105 (kullanici 02.01 00:02-00:05): listede 🔍 coin arama: yazdikca uyanlar (tam ad, sonra bu harflerle baslayan, sonra icinde gecen), dokununca / Git'te al ekrani. Suzmelerden bagimsiz, butun coinler.
   // V104 (kullanici 01.01 23:48-23:49): grafikte 5dk mum dugmesi (3dk ile 15dk arasi; al ve satis ekrani), Binance'in kendi 5 dk mumlari.
   // V103 (kullanici 01.01 23:35-23:38): 6 Mum 15 dk yerine 5 dk mumlara bakar (son 30 dk); suren 5 dk mumu ekside olan gizli. Olcum (mum3.py, 37 gun, net islem basi): 3 dk -0,26/-0,13 · 5 dk -0,21/+0,05 · 15 dk -0,36/-0,16; rastgele -0,22/-0,14.
   // V102 (kullanici 01.01 23:23): 6 Mum'da suren 15 dk mumu o an ekside (fiyat < mumun acilisi) olan coin gosterilmez; her saniye bakilir.
@@ -2255,7 +2263,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       + '<button type="button" id="lsSM" aria-pressed="false" aria-label="Son 6 tane 5 dakikalık mumun en az 5\'i yükselen coinler">6 Mum</button>'   // V61
       + '<button type="button" id="lsSF" aria-pressed="false" aria-label="Son 5 dakikada en çok artanlar">5 dk</button>'   // V79
       + '<button type="button" id="lsSP" aria-pressed="false" aria-label="Şu anda para giren coinler">Para</button>'   // V97
-      + '<span class="say sayi" id="lsSay"></span></div>'
+      + '<span class="say sayi" id="lsSay"></span><button type="button" id="lsSA" aria-label="Coin ara">🔍</button></div>'   // V105
       + '<div class="glSerit" id="glSerit" aria-label="Geliyor"></div>'   // V54
       + '<div class="lsBaslik"><span>Coin / hacim (UTC 00)</span><span>Son fiyat</span><span>Değişim</span></div><div id="lsKasa" class="sayi"></div><div id="lsPoz"></div></div>'
       + '<div id="lsSatirlar"></div><div class="lsNot" id="lsBos" style="display:none">Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.</div>'
@@ -2550,6 +2558,11 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function suzYaz() {
       [['lsSH', SUZ.h], ['lsSB', SUZ.b], ['lsSV', SUZ.v], ['lsSM', SUZ.m], ['lsSF', SUZ.f], ['lsSP', SUZ.p]].forEach(function (x) { $(x[0]).className = x[1] ? 'sec' : ''; $(x[0]).setAttribute('aria-pressed', x[1] ? 'true' : 'false'); });
     }
+    var sayT = null, sayG = 0;
+    function sayYaz(st) {   // V105: '412 / 530' sigmazsa '412', 'taranıyor…' sigmazsa '…' (🔍 satirdan tasmasin)
+      var e = $('lsSay'); if (sayT === st && sayG === window.innerWidth) return; sayT = st; sayG = window.innerWidth; e.textContent = st;
+      if (st && e.scrollWidth > e.clientWidth + 1) e.textContent = st.indexOf(' / ') > 0 ? st.split(' / ')[0] : '…';
+    }
     function suzDegis(k) { SUZ[k] = !SUZ[k]; yaz('canli_suz' + LSK, SUZ); suzYaz(); titret(); dokunuyor = 0; if (k === 'v' && SUZ.v) { GENT = 0; genisCek(dongu); } if (k === 'z' && SUZ.z) { ZMT = 0; simsekCek(dongu); } if (k === 'm' && SUZ.m) mumCek(dongu); if (k === 'p' && SUZ.p) paraCek(dongu); if (k === 'f' && SUZ.f) { F5T = 0; p5Cek(dongu); } lciz(); window.scrollTo(0, 0); }
     $('lsSH').addEventListener('click', function () { suzDegis('h'); });
     $('lsSB').addEventListener('click', function () { suzDegis('b'); });
@@ -2640,7 +2653,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       ADAY = aday;
       var SIRA = {}, FL = []; TUM.forEach(function (x, i) { SIRA[x[0]] = i + 1; if (FAV[EV[x[0]].c]) { FL.push(x); if (i >= LS_N) dogrula(x[0]); } });
       var st = !suz || !UST.length ? '' : gnl && !genis ? 'taranıyor…' : GOR.length + ' / ' + HAVUZ.length;
-      if ($('lsSay').textContent !== st) $('lsSay').textContent = st;
+      sayYaz(st);
       var bosY = SUZ.p && !SUZ.m && !SUZ.v && !SUZ.f ? (nz - PRT < 150000 ? 'Şu an para girip yükselen coin yok.' : 'Bütün coinler taranıyor…') : SUZ.m && !SUZ.h && !SUZ.b && !SUZ.v && !SUZ.f ? (M6T > 0 ? 'Şu an şarta uyan ve artıda olan coin yok.' : 'Bütün coinler taranıyor…') : 'Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.';
       if ($('lsBos').textContent !== bosY) $('lsBos').textContent = bosY;
       $('lsBos').style.display = suz && UST.length && !GOR.length ? '' : 'none';
@@ -3122,6 +3135,40 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       if (!s) for (var i = 0; i < LS_N; i++) if (SAT[i].yz === b) s = SAT[i].s;
       if (s) alEkrani(s);
     });
+    // ---- V105: 🔍 coin arama ----
+    var ara = document.createElement('div'), araL = [], araSay = 0; ara.className = 'lsAra'; ara.id = 'lsAra';
+    ara.innerHTML = '<form class="lsAraUst" action="#"><input id="araGir" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Coin adı" aria-label="Coin adı"><button type="button" id="araKapat">Kapat</button></form><div id="araListe"></div><div class="lsNot" id="araNot"></div>';
+    document.body.appendChild(ara);
+    function araSade(x) {   // zil, ZİL, zıl, zil/usdt -> ZIL
+      x = String(x).replace(/[iıİ]/g, 'I').toUpperCase().replace(/Ş/g, 'S').replace(/Ç/g, 'C').replace(/Ğ/g, 'G').replace(/Ü/g, 'U').replace(/Ö/g, 'O').replace(/[^A-Z0-9]/g, '');
+      return x.length > QA.length && x.slice(-QA.length) === QA ? x.slice(0, -QA.length) : x;
+    }
+    function araBul() {
+      var q = araSade($('araGir').value), L = []; araL = [];
+      if (q && EV) {
+        for (var s in EV) { var c = EV[s].c, i = c.indexOf(q); if (i >= 0 && /^[A-Z0-9]{1,20}$/.test(c) && s === c + QA) L.push([s, c === q ? 0 : i === 0 ? 1 : 2, HC[s] || 0, c]); }
+        L.sort(function (a, b) { return a[1] - b[1] || b[2] - a[2] || (a[3] < b[3] ? -1 : 1); }); araL = L.slice(0, 30).map(function (x) { return x[0]; });
+      }
+      araSay = EV ? 1 : 0;
+      $('araListe').innerHTML = araL.map(function (s) { return '<button type="button" class="lsAraS" data-s="' + s + '"><span><b>' + EV[s].c + '</b><i class="trB' + (!TRM && TRB[EV[s].c] ? ' var' : '') + '">B</i><span class="srn"></span></span><span class="af sayi"></span><span class="ay sayi"></span></button>'; }).join('');
+      var n = !q ? 'Coin adını yaz, örnek: zil' : !EV ? 'Coin listesi yükleniyor…' : araL.length ? '' : 'Böyle bir coin yok.'; $('araNot').textContent = n; $('araNot').style.display = n ? '' : 'none';
+      araFiyat();
+    }
+    function araFiyat() {   // siralama yazdikca degisir, fiyat saniyede bir; satir parmak altinda yer degistirmez
+      var R = {}; TUM.forEach(function (x, i) { R[x[0]] = [i + 1, x[1]]; });
+      Array.prototype.forEach.call($('araListe').children, function (e) {
+        var s = e.getAttribute('data-s'), r = R[s], y = r ? r[1] : null;
+        e.querySelector('.srn').textContent = r ? 'S' + r[0] : ''; e.querySelector('.af').textContent = FY[s] > 0 ? tr(FY[s], EV[s].d) : '–';
+        var a = e.querySelector('.ay'); a.textContent = y === null ? '–' : (y >= 0 ? '+' : '-') + tr(Math.abs(y), 2) + '%'; a.className = 'ay sayi' + (y === null ? '' : y >= 0 ? ' art' : ' eks');
+      });
+    }
+    function araGeri(ac) { try { var w = window.Telegram && window.Telegram.WebApp, b = w && w.BackButton; if (!b) return; if (ac) { b.onClick(araKapa); b.show(); } else { b.offClick(araKapa); b.hide(); } } catch (e) {} }   // Telegram'in ← tusu aramayi kapatir
+    function araAc() { titret(); ara.className = 'lsAra var'; $('araGir').value = ''; araBul(); araGeri(true); $('araGir').focus(); }
+    function araKapa() { $('araGir').blur(); ara.className = 'lsAra'; araGeri(false); }
+    $('lsSA').addEventListener('click', araAc); $('araKapat').addEventListener('click', araKapa); $('araGir').addEventListener('input', araBul);
+    ara.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); if (araL[0]) alEkrani(araL[0]); });
+    $('araListe').addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('.lsAraS') : null; if (b) alEkrani(b.getAttribute('data-s')); });
+    setInterval(function () { if (ara.className !== 'lsAra var') return; if (!araSay && EV) araBul(); else araFiyat(); }, 1000);
     function rastgele(n) {
       var s = '';
       try { var a = new Uint8Array(n); window.crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += (a[i] % 16).toString(16); }
