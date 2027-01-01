@@ -362,6 +362,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V102 (kullanici 01.01 23:23): 6 Mum'da suren 15 dk mumu o an ekside (fiyat < mumun acilisi) olan coin gosterilmez; her saniye bakilir.
   // V101 (kullanici 01.01 22:37-22:39): 6 Mum satirinda ⏳ (son +%3 > 2 saat) ve ⏳ olanlar altta. Olcum (yavas.py): 1 saatte +%3 ⏳ %3, digerleri %12; net ayni.
   // V100 (kullanici 01.01 22:12-22:14): 'İğne' dugmesi kalkti, yerine '6 Mum': kapanmis son 6 tane 15 dk mumun en az 5'i bir onceki mumun kapanisindan yukarida. 6/6 ustte, sonra az cikmis olan.
   //   Olcum (mum6.py): net +3/-3 rastgele coinle ayni; al isareti degil, yalniz secim kolayligi.
@@ -2638,7 +2639,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var SIRA = {}, FL = []; TUM.forEach(function (x, i) { SIRA[x[0]] = i + 1; if (FAV[EV[x[0]].c]) { FL.push(x); if (i >= LS_N) dogrula(x[0]); } });
       var st = !suz || !UST.length ? '' : gnl && !genis ? 'taranıyor…' : GOR.length + ' / ' + HAVUZ.length;
       if ($('lsSay').textContent !== st) $('lsSay').textContent = st;
-      var bosY = SUZ.p && !SUZ.m && !SUZ.v && !SUZ.f ? (nz - PRT < 150000 ? 'Şu an para girip yükselen coin yok.' : 'Bütün coinler taranıyor…') : SUZ.m && !SUZ.h && !SUZ.b && !SUZ.v && !SUZ.f ? (M6T > 0 ? 'Son 6 mumun 5\'i yükselen coin yok.' : 'Bütün coinler taranıyor…') : 'Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.';
+      var bosY = SUZ.p && !SUZ.m && !SUZ.v && !SUZ.f ? (nz - PRT < 150000 ? 'Şu an para girip yükselen coin yok.' : 'Bütün coinler taranıyor…') : SUZ.m && !SUZ.h && !SUZ.b && !SUZ.v && !SUZ.f ? (M6T > 0 ? 'Şu an şarta uyan ve artıda olan coin yok.' : 'Bütün coinler taranıyor…') : 'Seçtiğin süzmeye uyan coin yok. Yeşil düğmelere tekrar dokununca bütün liste gelir.';
       if ($('lsBos').textContent !== bosY) $('lsBos').textContent = bosY;
       $('lsBos').style.display = suz && UST.length && !GOR.length ? '' : 'none';
       if (FL.length) GOR = FL.concat(GOR.filter(function (x) { return !FAV[EV[x[0]].c]; }));   // V55: favoriler hep en ustte, suzme gizlemez
@@ -2823,10 +2824,10 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       var A = (K || []).filter(function (m) { return +m[0] <= son; }), n = A.length, c = A.slice(-7).map(function (m) { return +m[4]; }), i, y = 0;
       if (!n || +A[n - 1][0] !== son) return undefined; if (c.length < 7) return null;
       for (i = 1; i < 7; i++) if (c[i] > c[i - 1]) y++;
-      return y >= 5 && c[6] > c[0] ? { n: y, o: c[0], p: c[5], l: c[6], y: c[6] / c[0] - 1, t: son } : null;
+      return y >= 5 && c[6] > c[0] ? { n: y, o: c[0], p: c[5], l: c[6], y: c[6] / c[0] - 1, t: son, a: c[6] } : null;
     }
     function mumVar(s) {   // son adimi tamamen geri veren (ya da cikisi biten) hemen duser; yeni mum taranirken (2 dk) eskisi kalir
-      var x = M6[s], f = FY[s], son = mumSon(); if (!x || !(f > x.o) || f < Math.min(x.p, x.l)) return null;
+      var x = M6[s], f = FY[s], son = mumSon(); if (!x || !(f > x.o) || f < Math.min(x.p, x.l) || f < (x.a || x.l)) return null;   // V102: suren mum ekside
       return x.t === son || (x.t === son - M_DK && simdiB() - son - M_DK < 120000) ? x : null;
     }
     function mumYaz(x, f, ara) { return x.n + '/6' + ara + yz((f / x.o - 1) * 100, 1); }
@@ -2835,6 +2836,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
       return igSira(L, function (s) {
         return igKl(s, '15m', '&limit=8').then(function (K) {
           var x = mumBak(K, son); if (x === undefined) { if (K && K.length) eksik++; return; }
+          var ac = K[K.length - 1]; if (x && +ac[0] === son + M_DK && +ac[1] > 0) x.a = +ac[1];   // V102: suren mumun acilisi (yoksa son kapanis)
           return (x ? glHisse(s) : Promise.resolve(false)).then(function (h) { M6B[s] = son; if (x && !h) { M6[s] = x; lciz(); } else delete M6[s]; });
         }).then(null, function () { hata++; });
       }, 12).then(function () { window.__mum = M6; if (hata > 3 && hata > L.length / 4) throw new Error('mum'); M6T = son; return hata || (eksik && simdiB() % M_DK < 180000); });   // 3 dk sonra hala mumu olmayan: islemi durmus coin
