@@ -362,6 +362,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V101 (kullanici 01.01 22:37-22:39): 6 Mum satirinda ⏳ (son +%3 > 2 saat) ve ⏳ olanlar altta. Olcum (yavas.py): 1 saatte +%3 ⏳ %3, digerleri %12; net ayni.
   // V100 (kullanici 01.01 22:12-22:14): 'İğne' dugmesi kalkti, yerine '6 Mum': kapanmis son 6 tane 15 dk mumun en az 5'i bir onceki mumun kapanisindan yukarida. 6/6 ustte, sonra az cikmis olan.
   //   Olcum (mum6.py): net +3/-3 rastgele coinle ayni; al isareti degil, yalniz secim kolayligi.
   // V99 (kullanici 01.01 18:57-19:04): 💰2 = 💰 olan coin tepeden en az %0,8 dusup (dibi tepeden en cok 3 mum sonra) yeniden tirmaniyor, son 5 dk hacmi hala >= 8 kat.
@@ -2632,7 +2633,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         GOR.sort(function (a, b) { return f5(b) - f5(a); }); aday.sort(function (a, b) { return f5([b]) - f5([a]); });
         GOR.slice(0, LS_N).forEach(function (x) { if (!DOG[x[0]]) dogrula(x[0]); });
       } else if (SUZ.p) GOR.sort(function (a, b) { var x = PR[a[0]] || { k: 0 }, y = PR[b[0]] || { k: 0 }; return (y.n || 0) - (x.n || 0) || y.k - x.k; });   // V97; V98: 💰 once; V99: 💰2 en once
-      else if (SUZ.m) GOR.sort(function (a, b) { var x = M6[a[0]] || { n: 0, y: 0 }, y = M6[b[0]] || { n: 0, y: 0 }; return y.n - x.n || x.y - y.y; });   // V100: 6/6 once, sonra az cikmis olan
+      else if (SUZ.m) { var YV = {}; GOR.forEach(function (x) { YV[x[0]] = hizYavas(x[0]) ? 1 : 0; }); GOR.sort(function (a, b) { var x = M6[a[0]] || { n: 0, y: 0 }, y = M6[b[0]] || { n: 0, y: 0 }; return YV[a[0]] - YV[b[0]] || y.n - x.n || x.y - y.y; }); }   // V100: 6/6 once, sonra az cikmis olan; V101: ⏳ altta
       ADAY = aday;
       var SIRA = {}, FL = []; TUM.forEach(function (x, i) { SIRA[x[0]] = i + 1; if (FAV[EV[x[0]].c]) { FL.push(x); if (i >= LS_N) dogrula(x[0]); } });
       var st = !suz || !UST.length ? '' : gnl && !genis ? 'taranıyor…' : GOR.length + ' / ' + HAVUZ.length;
@@ -2660,7 +2661,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
         if (d2) { var y15 = (FY[s] / d2.o - 1) * 100; h5 = '15 dk <span class="' + (y15 < 0 ? 'eks' : 'art') + '">' + yz(y15, 1) + '</span>'; }   // V98
         if (r.h5 !== h5) { r.d5.innerHTML = h5; r.h5 = h5; }
         hizIste(s);   // V38
-        var ti = d1 ? '' : isaret(s) + ((SIRA[s] > LS_N ? TH[s] > 0 : true) && hrk(s) ? '⤴️' : '') + (hizYavas(s) ? '⏳' : '');   // V34; V38 ⏳; V51 ⚡
+        var ti = d1 ? (!d2 && hizYavas(s) ? '⏳' : '') : isaret(s) + ((SIRA[s] > LS_N ? TH[s] > 0 : true) && hrk(s) ? '⤴️' : '') + (hizYavas(s) ? '⏳' : '');   // V34; V38 ⏳; V51 ⚡
         var yd = dunT(s), td = yd === null || d1 ? '' : dunYaz(yd), kd = 'lsDt' + (yd === null ? '' : yd >= 5 ? ' art' : yd < 0 ? ' eks' : '');   // V52
         var hy = d2 ? paraYaz(d2, 'alıcı ') : d1 ? mumYaz(d1, FY[s], ' · 1,5 saatte ') : HC[s] >= 0 ? hacimYaz(HC[s]) : '–', sg = (ti.match(/⚡|🔁|📐|💧|🐢|⤴|⏳/g) || []).length;
         // sigdirma: kalan yer (px) / tahmini genislik (em); cok isaretli dar satirda once hacim kisalir (635,90M -> 636M), sonra yazi kuculur
