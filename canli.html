@@ -369,6 +369,7 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
   // V82 (kullanici 28.12; V89 degistirdi): '1 dk' dugmesi kalkti, yerine 'Hacim': BUTUN coinlerde son 5 dk hacmi kendi olagan 5 dakikasinin (24 sa / 288) en az 5 kati ve
   //   en az 10 bin $, son 5 dk'da en az +%1, son 5 dk tepesinden en cok %1 asagida. En yuksek kat ustte; satirda '🔥13x 64K' (gunluk hacmin yerinde).
   //   Olcum (31 gun, scripts/hacpat.py): ayni anda ort. 4 coin. Izleme listesi: +%3 once %39, -%4 once %19.
+  // V109 (kullanici 02.01 16:42-16:50): 🚨 seridinde coin en cok 10 dk kalir (yeni tepe yapsa da; once her yeni tepe sureyi bastan baslatiyordu).
   // V108 (kullanici 02.01 15:09-15:31): coin ekraninda eski mumlar / sira gec geliyordu (sayfa acildiktan 40 sn sonra girince 29 sn): 5 Mum ve Para taramalari istek
   //   sayacini ilk dakikada dolduruyordu. Simdi coin ekraninin ayri payi var (5600; liste en cok 4800), 5 Mum yalniz ilk 40'i tarar (sonradan girene o an bakilir), liste
   //   taramalari geciken istegi ikinci adrese 5 sn'den once yollamaz, secili araligin mumlari once istenir, sira listeden hazir gelir. Olcum: test/yuk108.py.
@@ -3044,9 +3045,9 @@ body.liste>.ust,body.liste>.fiyatSatir,body.liste>.tepe,body.liste>main,body.lis
     function glYaz(nz) {
       var once = GL.length;
       GL = GL.filter(function (x) {
-        var p = FY[x.s]; if (!(p > 0)) return true;
+        var p = FY[x.s]; if (!(p > 0)) return nz - x.t < 600000;
         if (p > x.tp) { x.tp = p; x.tt = nz; }
-        return p >= x.tp * 0.98 && nz - x.tt < 600000;
+        return p >= x.tp * 0.98 && nz - x.t < 600000;   // V109
       });
       if (GL.length !== once) glSakla();
       if (nz < glDok || dokunuyor && nz < dokunuyor) return;   // parmak ekrandayken yer degistirmez
